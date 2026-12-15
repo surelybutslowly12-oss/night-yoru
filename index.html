@@ -203,7 +203,11 @@
       font-variant-numeric: tabular-nums; padding-top: 3px; white-space: nowrap;
     }
     .ev-recipe-actions { flex: none; margin-top: 8px; }
-    .ev-recipe-actions .btn-primary { width: 100%; padding: 13px 20px; font-size: 16px; }
+    .ev-recipe-actions .btn-primary { width: 100%; padding: 11px 20px; font-size: 16px; }
+    .ev-recipe-fetch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+    .ev-recipe-fetch-status { font-size: 10.5px; color: var(--mid); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ev-recipe-refetch { flex: none; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 11px; color: var(--ink); cursor: pointer; }
+    .ev-recipe-refetch:disabled { color: var(--grey); cursor: default; }
 
     /* Shopping tab */
     .ev-shopping-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -436,6 +440,10 @@
           <ol class="ev-recipe-steps" id="evRecipeSteps"></ol>
           <div class="ev-recipe-actions">
             <button type="button" class="btn-primary" id="evRecipeTimerBtn">25分タイマー開始</button>
+            <div class="ev-recipe-fetch-row">
+              <span class="ev-recipe-fetch-status" id="evRecipeFetchStatus">レシピ取得中…</span>
+              <button type="button" class="ev-recipe-refetch" id="evRecipeRefetchBtn">レシピを再取得</button>
+            </div>
           </div>
         </div>
       </div>
@@ -496,6 +504,13 @@
           <button type="button" class="btn-outline" id="copyNightScriptableBtn">Timer Widget スクリプトをコピー（NightWidget）</button>
           <button type="button" class="btn-outline" id="copyRecipeScriptableBtn">Recipe Widget スクリプトをコピー（RecipeWidget）</button>
           <button type="button" class="btn-outline" id="copyShoppingScriptableBtn">Shopping Widget スクリプトをコピー（ShoppingWidget）</button>
+        </div>
+      </div>
+      <div class="settings-card">
+        <p class="settings-card-title">レシピ自動更新</p>
+        <p class="settings-text">レシピは開いた時に自動で最新版を取得します。今日のレシピを替えた時は、下のボタンで今すぐ再取得できます（アプリの再アップロードは不要です）。<br><span id="evRecipeFetchStatusSettings">レシピ取得中…</span></p>
+        <div class="settings-btn-row">
+          <button type="button" class="btn-outline" id="evRecipeRefetchBtnSettings">レシピを再取得</button>
         </div>
       </div>
       <div class="settings-card">
@@ -567,6 +582,7 @@
           const result = {};
           if (['timer', 'recipe', 'shopping'].indexOf(cand.activeTab) !== -1) result.activeTab = cand.activeTab;
           if (cand.portion === 1 || cand.portion === 3) result.portion = cand.portion;
+          if (typeof cand.shoppingWeekOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cand.shoppingWeekOf)) result.shoppingWeekOf = cand.shoppingWeekOf;
           if (cand.timerMinutes === 25 || cand.timerMinutes === 40) result.timerMinutes = cand.timerMinutes;
           if (hasCheckins) {
             result.eveningCheckins = sanitizeCheckins(cand.eveningCheckins);
@@ -583,7 +599,7 @@
 
       let migratedFromSchedule = false;
       function defaultState() {
-        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, activeTab: 'timer', portion: 1, timerMinutes: 25 };
+        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-14', activeTab: 'timer', portion: 1, timerMinutes: 25 };
       }
       function loadState() {
         try {
@@ -594,6 +610,7 @@
               const s = defaultState();
               if (data.eveningCheckins) s.eveningCheckins = data.eveningCheckins;
               if (data.shoppingList) s.shoppingList = data.shoppingList;
+              if (data.shoppingWeekOf) s.shoppingWeekOf = data.shoppingWeekOf;
               if (data.activeTab) s.activeTab = data.activeTab;
               if (data.portion) s.portion = data.portion;
               if (data.timerMinutes) s.timerMinutes = data.timerMinutes;
@@ -612,6 +629,7 @@
                 const s = defaultState();
                 if (data.eveningCheckins) s.eveningCheckins = data.eveningCheckins;
                 if (data.shoppingList) s.shoppingList = data.shoppingList;
+              if (data.shoppingWeekOf) s.shoppingWeekOf = data.shoppingWeekOf;
               if (data.activeTab) s.activeTab = data.activeTab;
               if (data.portion) s.portion = data.portion;
               if (data.timerMinutes) s.timerMinutes = data.timerMinutes;
@@ -824,7 +842,7 @@
         });
       }
 
-      const EV_RECIPES = [
+      const EV_RECIPES_EMBEDDED = [
         {
           day: '月曜日', title: '豚こま生姜焼き＋蒸しキャベツ', minutes: 21, trip: '1階 1往復',
           tools: '道具：IHフライパン＋スチーマー（キャベツ）＋レンジ（1階・冷凍ごはん）／レンジは600W目安',
@@ -913,7 +931,7 @@
           ]
         }
       ];
-      const EV_RECIPE_TIRED = {
+      const EV_RECIPE_TIRED_EMBEDDED = {
         day: '疲れた日', title: '卵とじうどん（レンジ）', minutes: 13, trip: '1階 1往復',
         tools: '道具：レンジ（1階）＋耐熱ボウル／レンジは600W目安',
         ingredients: ['冷凍うどん1玉', '卵1個', '冷凍ほうれん草30g', '水300ml', 'めんつゆ大さじ2（3倍濃縮）'],
@@ -925,12 +943,144 @@
           ['11–13分', '持って帰るもの：うどんのボウル（トレーごと）。そのまま食べられる。']
         ]
       };
-      const EV_SHOPPING_GROUPS = [
+      const EV_SHOPPING_EMBEDDED = [
         { group: '肉・魚', items: ['豚こま120g', '豚ひき肉60g', '鶏もも肉250g', '生鮭1切れ', 'ウインナー2本'] },
         { group: '野菜', items: ['キャベツ100g', '玉ねぎ1個', '白菜100g', 'ピーマン1個', '長ねぎ1本', 'しめじ1パック'] },
         { group: '冷蔵・冷凍', items: ['豆腐1丁（300g）', '卵1パック', '納豆1パック', '冷凍ほうれん草1袋', '冷凍ごはん6食分（150g×6）', '冷凍うどん1玉', 'バター'] },
         { group: '乾物・調味料（家にないものだけ）', items: ['スパゲッティ80g', '乾燥わかめ', '片栗粉', 'ケチャップ', 'めんつゆ', '味噌', '醤油', 'みりん', '砂糖', '和風だし', '鶏ガラスープの素', 'コンソメ', 'ごま油', 'サラダ油', '生姜チューブ', 'にんにくチューブ', 'アルミホイル', '豆板醤（任意）', '粉チーズ（任意）'] }
       ];
+
+      // --- Recipes auto-update -------------------------------------------------
+      // Embedded copies above are the offline fallback. On open (and on manual
+      // refetch) the app fetches recipes.json; a mid-week recipe swap only needs
+      // that file updated, never a re-upload of this app.
+      const EV_RECIPES_URL = 'https://surelybutslowly12-oss.github.io/a-note/recipes.json';
+      const EV_RECIPES_CACHE_KEY = 'yoru-no-shukan-recipes-v1';
+      const EV_EMBEDDED_WEEK_OF = '2026-12-14';
+      let EV_RECIPES = EV_RECIPES_EMBEDDED;
+      let EV_RECIPE_TIRED = EV_RECIPE_TIRED_EMBEDDED;
+      let EV_SHOPPING_GROUPS = EV_SHOPPING_EMBEDDED;
+      let evRecipeWeekOf = EV_EMBEDDED_WEEK_OF;
+      let evRecipeFetchedAt = null;
+      let evRecipeFetching = false;
+
+      function evSanitizeRecipe(r) {
+        if (!isPlainObject(r)) return null;
+        if (typeof r.day !== 'string' || !r.day || typeof r.title !== 'string' || !r.title) return null;
+        const strArr = (a) => Array.isArray(a) ? a.filter((x) => typeof x === 'string') : [];
+        return {
+          day: r.day, title: r.title,
+          minutes: typeof r.minutes === 'number' && r.minutes > 0 ? r.minutes : 25,
+          trip: typeof r.trip === 'string' ? r.trip : '',
+          tools: typeof r.tools === 'string' ? r.tools : '',
+          ingredients: strArr(r.ingredients),
+          steps: Array.isArray(r.steps)
+            ? r.steps.filter((st) => Array.isArray(st) && st.length >= 2)
+                .map((st) => [String(st[0]), String(st[1])])
+            : []
+        };
+      }
+      function evSanitizeRecipeData(data) {
+        if (!isPlainObject(data) || !Array.isArray(data.recipes) || data.recipes.length < 1) return null;
+        const recipes = data.recipes.map(evSanitizeRecipe);
+        if (recipes.some((r) => !r)) return null;
+        let shopping = null;
+        if (Array.isArray(data.shopping)) {
+          shopping = data.shopping
+            .filter((g) => isPlainObject(g) && typeof g.group === 'string' && Array.isArray(g.items))
+            .map((g) => ({ group: g.group, items: g.items.filter((x) => typeof x === 'string' && x) }))
+            .filter((g) => g.items.length);
+          if (!shopping.length) shopping = null;
+        }
+        return {
+          version: typeof data.version === 'number' ? data.version : 1,
+          weekOf: typeof data.weekOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.weekOf) ? data.weekOf : null,
+          recipes: recipes,
+          tiredRecipe: evSanitizeRecipe(data.tiredRecipe),
+          shopping: shopping
+        };
+      }
+      function evRecipeStatusText() {
+        if (!evRecipeFetchedAt) return '内蔵レシピ（' + evRecipeWeekOf + 'の週）・未取得';
+        const d = new Date(evRecipeFetchedAt);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return 'レシピ ' + evRecipeWeekOf + 'の週・最終取得 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hh + ':' + mm;
+      }
+      function evRecipeStatusDraw() {
+        ['evRecipeFetchStatus', 'evRecipeFetchStatusSettings'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = evRecipeStatusText();
+        });
+      }
+      // Applies fetched/cached data. Shopping user edits (checked/hidden/custom)
+      // are keyed by item name and survive a same-week recipe swap; only a new
+      // weekOf resets checked/hidden, and user-added items always carry over.
+      function evApplyRecipeData(data, fetchedAt) {
+        EV_RECIPES = data.recipes;
+        if (data.tiredRecipe) EV_RECIPE_TIRED = data.tiredRecipe;
+        if (data.shopping) EV_SHOPPING_GROUPS = data.shopping;
+        if (data.weekOf) evRecipeWeekOf = data.weekOf;
+        if (fetchedAt) evRecipeFetchedAt = fetchedAt;
+        if (data.weekOf && state.shoppingWeekOf !== data.weekOf) {
+          const sl = ensureShoppingList();
+          sl.checked = {};
+          sl.hidden = {};
+          state.shoppingWeekOf = data.weekOf;
+          saveState();
+        }
+        evRecipeStatusDraw();
+      }
+      function evLoadCachedRecipes() {
+        try {
+          const raw = localStorage.getItem(EV_RECIPES_CACHE_KEY);
+          if (!raw) return;
+          const cached = JSON.parse(raw);
+          const data = evSanitizeRecipeData(cached && cached.data);
+          if (data) evApplyRecipeData(data, cached.fetchedAt || null);
+        } catch (e) {}
+      }
+      async function evFetchRecipes(manual) {
+        if (evRecipeFetching || typeof fetch !== 'function') return false;
+        evRecipeFetching = true;
+        const btns = ['evRecipeRefetchBtn', 'evRecipeRefetchBtnSettings']
+          .map((id) => document.getElementById(id)).filter(Boolean);
+        btns.forEach((b) => { b.disabled = true; b.textContent = '取得中…'; });
+        try {
+          const res = await fetch(EV_RECIPES_URL + '?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('http ' + res.status);
+          const data = evSanitizeRecipeData(await res.json());
+          if (!data) throw new Error('invalid recipes.json');
+          const fetchedAt = new Date().toISOString();
+          try {
+            localStorage.setItem(EV_RECIPES_CACHE_KEY, JSON.stringify({ data: data, fetchedAt: fetchedAt }));
+          } catch (e) {}
+          evApplyRecipeData(data, fetchedAt);
+          renderEvRecipe();
+          renderEvShopping(true);
+          if (manual) showToast('レシピを更新しました');
+          return true;
+        } catch (e) {
+          if (manual) showToast('取得できませんでした（今のレシピのままです）');
+          return false;
+        } finally {
+          evRecipeFetching = false;
+          btns.forEach((b) => { b.disabled = false; b.textContent = 'レシピを再取得'; });
+          evRecipeStatusDraw();
+        }
+      }
+      evLoadCachedRecipes();
+      ['evRecipeRefetchBtn', 'evRecipeRefetchBtnSettings'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => evFetchRecipes(true));
+      });
+      let evRecipeLastFetch = 0;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - evRecipeLastFetch > 5 * 60000) {
+          evRecipeLastFetch = Date.now();
+          evFetchRecipes(false);
+        }
+      });
 
       function ensureShoppingList() {
         if (!state.shoppingList || typeof state.shoppingList !== 'object' || Array.isArray(state.shoppingList)) {
@@ -1116,7 +1266,7 @@
         const card = document.getElementById('evRecipeCard');
         if (!card) return;
         const todayIdx = evRecipeTodayIndex();
-        const idx = evRecipePreviewDay === null ? todayIdx : evRecipePreviewDay;
+        const idx = Math.min(evRecipePreviewDay === null ? todayIdx : evRecipePreviewDay, EV_RECIPES.length - 1);
         const recipe = evRecipeTired ? EV_RECIPE_TIRED : EV_RECIPES[idx];
         const isPreview = !evRecipeTired && idx !== todayIdx;
         const batch = evPortion() === 3;
@@ -1167,7 +1317,7 @@
           btn.classList.toggle('selected', d === idx && !evRecipeTired);
           btn.classList.toggle('is-today', d === todayIdx);
           btn.setAttribute('aria-pressed', String(d === idx && !evRecipeTired));
-          btn.setAttribute('aria-label', EV_RECIPES[d].day + (d === todayIdx ? '（今日）' : '') + 'のレシピ');
+          btn.setAttribute('aria-label', (EV_RECIPES[d] ? EV_RECIPES[d].day : '') + (d === todayIdx ? '（今日）' : '') + 'のレシピ');
         });
         const tiredBtn = document.getElementById('evRecipeTiredBtn');
         tiredBtn.classList.toggle('on', evRecipeTired);
@@ -1500,7 +1650,7 @@
         const key = evTonightKey();
         const rec = all[key] || {};
         const done = EVENING_ITEMS.filter((it) => rec[it.key] === true || rec[it.key] === 'skip').length;
-        const todayRecipe = EV_RECIPES[evRecipeTodayIndex()];
+        const todayRecipe = EV_RECIPES[Math.min(evRecipeTodayIndex(), EV_RECIPES.length - 1)];
         const sl = ensureShoppingList();
         const remaining = [];
         let shopDone = 0;
@@ -1538,6 +1688,7 @@
           studyEnd: '00:30',
           recipe: {
             date: key,
+            weekOf: evRecipeWeekOf,
             weekday: todayRecipe.day,
             title: todayRecipe.title,
             minutes: todayRecipe.minutes,
@@ -1890,7 +2041,7 @@
       document.getElementById('exportBackupBtn').addEventListener('click', () => {
         const backup = JSON.stringify({
           app: 'yoru-no-shukan', version: 1, exportedAt: new Date().toISOString(),
-          eveningCheckins: state.eveningCheckins, shoppingList: state.shoppingList, activeTab: state.activeTab,
+          eveningCheckins: state.eveningCheckins, shoppingList: state.shoppingList, shoppingWeekOf: state.shoppingWeekOf, activeTab: state.activeTab,
           portion: evPortion(), timerMinutes: state.timerMinutes === 40 ? 40 : 25
         }, null, 2);
         const blob = new Blob([backup], { type: 'application/json' });
@@ -1916,6 +2067,7 @@
           }
           if (data.eveningCheckins) state.eveningCheckins = data.eveningCheckins;
           if (data.shoppingList) state.shoppingList = data.shoppingList;
+          if (data.shoppingWeekOf) state.shoppingWeekOf = data.shoppingWeekOf;
           if (data.activeTab) { state.activeTab = data.activeTab; applyActiveTab(); }
           if (data.portion) state.portion = data.portion;
           if (data.timerMinutes) { state.timerMinutes = data.timerMinutes; if (!evTimerInterval && !evTimerPaused) evTimerRemaining = evTimerTotal(); evTimerDraw(); }
@@ -1931,6 +2083,9 @@
       });
 
       render();
+      evRecipeStatusDraw();
+      evRecipeLastFetch = Date.now();
+      evFetchRecipes(false);
       if (migratedFromSchedule) {
         showToast('schedule版の夜の記録を引き継ぎました');
       }
