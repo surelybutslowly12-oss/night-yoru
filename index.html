@@ -287,6 +287,8 @@
     .settings-card { border-top: 1px solid var(--line); padding: 14px 0 16px; }
     .settings-card-title { font-size: 16px; font-weight: 650; letter-spacing: -.01em; margin-bottom: 6px; }
     .settings-text { font-size: 13px; color: var(--mid); line-height: 1.65; margin-bottom: 12px; }
+    .settings-advanced { margin-bottom: 12px; }
+    .settings-advanced summary { font-size: 12.5px; color: var(--grey); cursor: pointer; padding: 6px 0; }
     .settings-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
     .settings-label { font-size: 13.5px; white-space: nowrap; }
     .settings-input {
@@ -496,13 +498,17 @@
     <div class="sheet-body">
       <div class="settings-card">
         <p class="settings-card-title">Widget（Scriptable・3種類）</p>
-        <p class="settings-text">初回だけ：Scriptable で下の3つの名前のスクリプトを作り、それぞれの「スクリプトをコピー」を貼り付けてください（Timer は <b>NightWidget</b>、Recipe は <b>RecipeWidget</b>、Shopping は <b>ShoppingWidget</b>）。ホーム画面／ロック画面に Scriptable ウィジェットを追加してスクリプトを選ぶと、そのタブの内容が表示されます。schedule 版の NightWidget を使っていた場合も、一度新しい Timer スクリプトに貼り替えてください（時間割データは消えません）。更新はこのページの「Sync Widget」を1回押すだけです（3つの Widget 分をまとめて送ります）。Widget の内容は同期した時と iOS の再描画のタイミングで更新されます。料理タイマーは開始後にタイマー横の「Widgetに送る」（または Sync Widget）を押すと、Timer Widget 上で秒単位でカウントダウンします（iOS のタイマー表示機能）。一時停止・再開・リセットした時は、もう一度送ると Widget に反映されます。</p>
-        <div class="settings-row">
-          <label class="settings-label" for="nightScriptNameInput">同期先スクリプト名</label>
-          <input type="text" id="nightScriptNameInput" class="settings-input" value="NightWidget" />
-        </div>
+        <p class="settings-text">初回だけ：Scriptable で <b>NightWidget</b>・<b>RecipeWidget</b>・<b>ShoppingWidget</b> の3つのスクリプトを作り、下のボタンでコピーしてそれぞれ貼り付けてください。あとは名前を入力する必要はありません。「同期する（3つ全部）」を1回押すだけで3つ全部更新されます。料理タイマーは開始後に「Widgetに送る」を押すと秒単位でカウントダウンします。Widget の表示が古いままの時は iOS の再描画待ちのことがあります。少し待つか、Widget を長押し→編集で正しいスクリプトが選ばれているか確認してください。Scriptable が開かない時は、同期データはコピー済みなので Scriptable で NightWidget を開いて貼り付け実行でも反映できます。</p>
+        <details class="settings-advanced">
+          <summary>詳細設定（通常は触らなくてOK）</summary>
+          <div class="settings-row">
+            <label class="settings-label" for="nightScriptNameInput">同期先スクリプト名</label>
+            <input type="text" id="nightScriptNameInput" class="settings-input" value="NightWidget" autocomplete="off" autocapitalize="off" />
+          </div>
+          <p class="settings-text">同期はこの名前のスクリプト（初期値 NightWidget）が3つ分のデータを受け取ります。名前を変えた場合だけここを直してください。入力は保存されます。</p>
+        </details>
         <div class="settings-btn-row">
-          <button type="button" class="btn-primary" id="syncNightWidgetBtn">Sync Widget</button>
+          <button type="button" class="btn-primary" id="syncNightWidgetBtn">同期する（3つ全部）</button>
           <button type="button" class="btn-outline" id="copyNightScriptableBtn">Timer Widget スクリプトをコピー（NightWidget）</button>
           <button type="button" class="btn-outline" id="copyRecipeScriptableBtn">Recipe Widget スクリプトをコピー（RecipeWidget）</button>
           <button type="button" class="btn-outline" id="copyShoppingScriptableBtn">Shopping Widget スクリプトをコピー（ShoppingWidget）</button>
@@ -586,6 +592,7 @@
           if (cand.portion === 1 || cand.portion === 2 || cand.portion === 3) result.portion = cand.portion;
           if (typeof cand.shoppingWeekOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cand.shoppingWeekOf)) result.shoppingWeekOf = cand.shoppingWeekOf;
           if (cand.timerMinutes === 25 || cand.timerMinutes === 30 || cand.timerMinutes === 40) result.timerMinutes = cand.timerMinutes;
+          if (typeof cand.widgetScriptName === 'string' && cand.widgetScriptName.trim()) result.widgetScriptName = cand.widgetScriptName.trim().slice(0, 64);
           if (hasCheckins) {
             result.eveningCheckins = sanitizeCheckins(cand.eveningCheckins);
             if (!result.eveningCheckins) return null;
@@ -601,7 +608,7 @@
 
       let migratedFromSchedule = false;
       function defaultState() {
-        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-14', activeTab: 'timer', portion: 2, timerMinutes: 30 };
+        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-14', activeTab: 'timer', portion: 2, timerMinutes: 30, widgetScriptName: 'NightWidget' };
       }
       function loadState() {
         try {
@@ -616,6 +623,7 @@
               if (data.activeTab) s.activeTab = data.activeTab;
               if (data.portion) s.portion = data.portion;
               if (data.timerMinutes) s.timerMinutes = data.timerMinutes;
+              if (data.widgetScriptName) s.widgetScriptName = data.widgetScriptName;
               return s;
             }
           }
@@ -635,6 +643,7 @@
               if (data.activeTab) s.activeTab = data.activeTab;
               if (data.portion) s.portion = data.portion;
               if (data.timerMinutes) s.timerMinutes = data.timerMinutes;
+              if (data.widgetScriptName) s.widgetScriptName = data.widgetScriptName;
                 migratedFromSchedule = true;
                 return s;
               }
@@ -1702,7 +1711,8 @@
             trip: todayRecipe.trip
           },
           shopping: {
-            remaining: remaining,
+            remaining: remaining.slice(0, 12).map((n) => String(n).slice(0, 40)),
+            remainingCount: remaining.length,
             doneCount: shopDone,
             totalCount: shopTotal
           }
@@ -1719,7 +1729,7 @@
           '// Scriptable 用 ' + titleJa,
           '// スクリプト名: ' + scriptName,
           '// データは schedule_widget.json を読みます（ScheduleWidget と共通、時間割データは消えません）。',
-          '// 更新は夜の習慣ページの「Sync Widget」を押すだけです（3つの Widget 分まとめて）。',
+          '// 更新は夜の習慣ページの「同期する（3つ全部）」を押すだけです。名前の入力は不要です。',
           'const FILE_NAME = "schedule_widget.json";',
           'const APP_URL = ' + JSON.stringify(appUrl) + ';',
           'const BG = new Color("#ffffff");',
@@ -1729,7 +1739,7 @@
           'function loadData() {',
           '  const fm = FileManager.local();',
           '  const path = fm.joinPath(fm.documentsDirectory(), FILE_NAME);',
-          '  if (args.queryParameters && args.queryParameters.data) {',
+          '  if (typeof args !== "undefined" && args.queryParameters && args.queryParameters.data) {',
           '    try {',
           '      const incoming = JSON.parse(args.queryParameters.data);',
           '      if (incoming && (incoming.evening || Array.isArray(incoming.timetable))) {',
@@ -1779,7 +1789,7 @@
           '  const t = container.addText("同期してください");',
           '  t.font = jpFont(16);',
           '  t.textColor = INK;',
-          '  const sub = container.addText("夜の習慣アプリで Sync Widget を押す");',
+          '  const sub = container.addText("夜の習慣アプリで「同期する」を押す");',
           '  sub.font = jpFont(11);',
           '  sub.textColor = MUTED;',
           '}',
@@ -1789,16 +1799,19 @@
           'const widget = new ListWidget();',
           'widget.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);',
           'if (APP_URL) widget.url = APP_URL;',
-          'const family = config.widgetFamily || "medium";',
+          'const family = String(config.widgetFamily || "medium");',
           'const isLockScreen = family.startsWith("accessory");',
           'if (!isLockScreen) widget.backgroundColor = BG;',
           'widget.setPadding(14, 16, 14, 16);',
+          'try {',
           ''
         ].join('\n');
       }
       function widgetScriptFinish() {
         return [
-          '',
+          '} catch (e) {',
+          '  try { placeholder(widget, "WIDGET"); } catch (e2) {}',
+          '}',
           'Script.setWidget(widget);',
           'if (!config.runsInWidget) {',
           '  await widget.presentMedium();',
@@ -1950,8 +1963,9 @@
           'const remaining = Array.isArray(sh.remaining) ? sh.remaining : null;',
           'const doneCount = typeof sh.doneCount === "number" ? sh.doneCount : 0;',
           'const totalCount = typeof sh.totalCount === "number" ? sh.totalCount : 0;',
+          'const remainingCount = typeof sh.remainingCount === "number" ? sh.remainingCount : (remaining ? remaining.length : 0);',
           'if (family === "accessoryInline") {',
-          '  const t = widget.addText(remaining ? "買い物 残り" + remaining.length + "件" : "買い物：同期してください");',
+          '  const t = widget.addText(remaining ? "買い物 残り" + remainingCount + "件" : "買い物：同期してください");',
           '  t.font = Font.systemFont(12);',
           '  t.textColor = Color.white();',
           '} else if (family === "accessoryRectangular") {',
@@ -1960,8 +1974,8 @@
           '  t.font = Font.boldSystemFont(13);',
           '  t.textColor = Color.white();',
           '  t.lineLimit = 1;',
-          '  if (remaining && remaining.length > 1) {',
-          '    const sub = widget.addText("ほか" + (remaining.length - 1) + "件 ・ " + doneCount + "/" + totalCount + " 買えた");',
+          '  if (remaining && remainingCount > 1) {',
+          '    const sub = widget.addText("ほか" + (remainingCount - 1) + "件 ・ " + doneCount + "/" + totalCount + " 買えた");',
           '    sub.font = Font.systemFont(11);',
           '    sub.textColor = Color.white();',
           '  }',
@@ -1983,8 +1997,9 @@
           '      line.textColor = INK;',
           '      line.lineLimit = 1;',
           '    });',
-          '    if (remaining.length > maxLines) {',
-          '      const more = widget.addText("＋あと" + (remaining.length - maxLines) + "件");',
+          '    const shownCount = Math.min(maxLines, remaining.length);',
+          '    if (remainingCount > shownCount) {',
+          '      const more = widget.addText("＋あと" + (remainingCount - shownCount) + "件");',
           '      more.font = jpFont(12);',
           '      more.textColor = MUTED;',
           '    }',
@@ -2028,12 +2043,23 @@
       document.getElementById('copyShoppingScriptableBtn').addEventListener('click', () => {
         copyText(buildShoppingScriptableCode(), 'Shopping Widget コードをコピーしました（ShoppingWidget に貼る）');
       });
+      function syncScriptNameInput() {
+        const input = document.getElementById('nightScriptNameInput');
+        if (input) input.value = state.widgetScriptName || 'NightWidget';
+      }
+      syncScriptNameInput();
+      document.getElementById('nightScriptNameInput').addEventListener('change', (e) => {
+        state.widgetScriptName = (e.target.value || '').trim() || 'NightWidget';
+        e.target.value = state.widgetScriptName;
+        saveState();
+        showToast('同期先スクリプト名を保存しました：' + state.widgetScriptName);
+      });
       function syncWidgets() {
         const json = JSON.stringify({ evening: getEveningWidgetData() });
-        const scriptName = (document.getElementById('nightScriptNameInput').value || 'NightWidget').trim();
+        const scriptName = (state.widgetScriptName || 'NightWidget').trim() || 'NightWidget';
         const url = 'scriptable:///run?scriptName=' + encodeURIComponent(scriptName)
           + '&data=' + encodeURIComponent(json);
-        copyText(json, 'Widget データをコピーしました（3種類分・Safariなら自動でScriptableを開きます）');
+        copyText(json, '3つ全部の同期データを送ります（開かない時はコピー済みデータを貼り付け）');
         try {
           const a = document.createElement('a');
           a.href = url;
@@ -2049,7 +2075,7 @@
         const backup = JSON.stringify({
           app: 'yoru-no-shukan', version: 1, exportedAt: new Date().toISOString(),
           eveningCheckins: state.eveningCheckins, shoppingList: state.shoppingList, shoppingWeekOf: state.shoppingWeekOf, activeTab: state.activeTab,
-          portion: evPortion(), timerMinutes: evTimerMinutes()
+          portion: evPortion(), timerMinutes: evTimerMinutes(), widgetScriptName: state.widgetScriptName || 'NightWidget'
         }, null, 2);
         const blob = new Blob([backup], { type: 'application/json' });
         const a = document.createElement('a');
@@ -2077,6 +2103,7 @@
           if (data.shoppingWeekOf) state.shoppingWeekOf = data.shoppingWeekOf;
           if (data.activeTab) { state.activeTab = data.activeTab; applyActiveTab(); }
           if (data.portion) state.portion = data.portion;
+          if (data.widgetScriptName) { state.widgetScriptName = data.widgetScriptName; syncScriptNameInput(); }
           if (data.timerMinutes) { state.timerMinutes = data.timerMinutes; if (!evTimerInterval && !evTimerPaused) evTimerRemaining = evTimerTotal(); evTimerDraw(); }
           evEditingDate = null;
           evNoteLoadedFor = null;
