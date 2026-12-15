@@ -382,12 +382,13 @@
         <div class="section-head">
           <p class="micro">Cooking timer</p>
           <div class="seg" role="group" aria-label="タイマーの長さ">
-            <button type="button" class="seg-btn" data-timer-min="25" aria-pressed="true">25</button>
+            <button type="button" class="seg-btn" data-timer-min="25" aria-pressed="false">25</button>
+            <button type="button" class="seg-btn" data-timer-min="30" aria-pressed="true">30</button>
             <button type="button" class="seg-btn" data-timer-min="40" aria-pressed="false">40</button>
           </div>
         </div>
         <div class="ev-timer-row">
-          <div class="ev-timer-display" id="evTimerDisplay">25:00</div>
+          <div class="ev-timer-display" id="evTimerDisplay">30:00</div>
           <div class="ev-timer-btns">
             <button type="button" class="btn-primary" id="evTimerStartBtn">料理開始</button>
             <div class="ev-timer-sub-btns">
@@ -431,7 +432,8 @@
           <div class="ev-recipe-sub ev-ing-head">
             <p class="micro" id="evIngredientsLabel">Ingredients 材料（1人分）</p>
             <div class="seg" role="group" aria-label="分量">
-              <button type="button" class="seg-btn" data-portion="1" aria-pressed="true">1食分</button>
+              <button type="button" class="seg-btn" data-portion="1" aria-pressed="false">1食分</button>
+              <button type="button" class="seg-btn" data-portion="2" aria-pressed="true" title="夕食＋翌日昼">2食分</button>
               <button type="button" class="seg-btn" data-portion="3" aria-pressed="false">3食分</button>
             </div>
           </div>
@@ -439,7 +441,7 @@
           <p class="micro ev-recipe-sub">Steps 作り方</p>
           <ol class="ev-recipe-steps" id="evRecipeSteps"></ol>
           <div class="ev-recipe-actions">
-            <button type="button" class="btn-primary" id="evRecipeTimerBtn">25分タイマー開始</button>
+            <button type="button" class="btn-primary" id="evRecipeTimerBtn">30分タイマー開始（2食分）</button>
             <div class="ev-recipe-fetch-row">
               <span class="ev-recipe-fetch-status" id="evRecipeFetchStatus">レシピ取得中…</span>
               <button type="button" class="ev-recipe-refetch" id="evRecipeRefetchBtn">レシピを再取得</button>
@@ -581,9 +583,9 @@
           if (!hasCheckins && !hasShopping) continue;
           const result = {};
           if (['timer', 'recipe', 'shopping'].indexOf(cand.activeTab) !== -1) result.activeTab = cand.activeTab;
-          if (cand.portion === 1 || cand.portion === 3) result.portion = cand.portion;
+          if (cand.portion === 1 || cand.portion === 2 || cand.portion === 3) result.portion = cand.portion;
           if (typeof cand.shoppingWeekOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cand.shoppingWeekOf)) result.shoppingWeekOf = cand.shoppingWeekOf;
-          if (cand.timerMinutes === 25 || cand.timerMinutes === 40) result.timerMinutes = cand.timerMinutes;
+          if (cand.timerMinutes === 25 || cand.timerMinutes === 30 || cand.timerMinutes === 40) result.timerMinutes = cand.timerMinutes;
           if (hasCheckins) {
             result.eveningCheckins = sanitizeCheckins(cand.eveningCheckins);
             if (!result.eveningCheckins) return null;
@@ -599,7 +601,7 @@
 
       let migratedFromSchedule = false;
       function defaultState() {
-        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-14', activeTab: 'timer', portion: 1, timerMinutes: 25 };
+        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-14', activeTab: 'timer', portion: 2, timerMinutes: 30 };
       }
       function loadState() {
         try {
@@ -1226,11 +1228,11 @@
         return (d.getDay() + 6) % 7;
       }
 
-      // Scale an ingredient string x3 for batch cooking (3食分).
+      // Scale an ingredient string x2/x3 (2食分=夕食＋翌日昼 is the default).
       function evFmtNum(n) {
         return String(Math.round(n * 100) / 100).replace(/\.0+$/, '').replace(/(\.\d)0$/, '$1');
       }
-      function evScaleIngredient(text) {
+      function evScaleIngredient(text, factor) {
         const held = [];
         const hold = (v) => { held.push(v); return '\uE000' + (held.length - 1) + '\uE001'; };
         let out = String(text);
@@ -1238,7 +1240,7 @@
         out = out.replace(/(大さじ|小さじ)(\d+\/\d+|\d+(?:\.\d+)?)/g, (m, spoon, num) => {
           let v = num.indexOf('/') !== -1
             ? Number(num.split('/')[0]) / Number(num.split('/')[1]) : Number(num);
-          v *= 3;
+          v *= factor;
           if (spoon === '小さじ' && v >= 3 && Number.isInteger(v / 3 * 2)) {
             return hold('大さじ' + evFmtNum(v / 3));
           }
@@ -1246,10 +1248,10 @@
         });
         // Ranges: 80–100g -> 240–300g
         out = out.replace(/(\d+(?:\.\d+)?)–(\d+(?:\.\d+)?)(g|ml|cm)/g,
-          (m, a, b, unit) => hold(evFmtNum(Number(a) * 3) + '–' + evFmtNum(Number(b) * 3) + unit));
+          (m, a, b, unit) => hold(evFmtNum(Number(a) * factor) + '–' + evFmtNum(Number(b) * factor) + unit));
         // Fractions: 1/4個 -> 3/4個, 1/3本 -> 1本
         out = out.replace(/(\d+)\/(\d+)/g, (m, a, b) => {
-          let n = Number(a) * 3;
+          let n = Number(a) * factor;
           let d = Number(b);
           const gcd = (x, y) => y ? gcd(y, x % y) : x;
           const g = gcd(n, d); n /= g; d /= g;
@@ -1257,10 +1259,11 @@
         });
         // Plain quantities with units (mm / 倍 etc. intentionally excluded)
         out = out.replace(/(\d+(?:\.\d+)?)(g|ml|cm|個|本|切れ|玉|パック|枚|束|袋|丁)/g,
-          (m, num, unit) => hold(evFmtNum(Number(num) * 3) + unit));
+          (m, num, unit) => hold(evFmtNum(Number(num) * factor) + unit));
         return out.replace(/\uE000(\d+)\uE001/g, (m, i) => held[Number(i)]);
       }
-      function evPortion() { return state.portion === 3 ? 3 : 1; }
+      function evPortion() { return [1,2,3].indexOf(state.portion) !== -1 ? state.portion : 2; }
+      function evPortionMinutes() { return evPortion() === 3 ? 40 : (evPortion() === 2 ? 30 : 25); }
 
       function renderEvRecipe() {
         const card = document.getElementById('evRecipeCard');
@@ -1269,35 +1272,36 @@
         const idx = Math.min(evRecipePreviewDay === null ? todayIdx : evRecipePreviewDay, EV_RECIPES.length - 1);
         const recipe = evRecipeTired ? EV_RECIPE_TIRED : EV_RECIPES[idx];
         const isPreview = !evRecipeTired && idx !== todayIdx;
-        const batch = evPortion() === 3;
+        const portion = evPortion();
+        const batch = portion > 1;
         card.classList.toggle('is-batch', batch);
 
         document.getElementById('evRecipeHeading').textContent = evRecipeTired
           ? '疲れた日の約13分レシピ'
           : (isPreview ? EV_RECIPES[idx].day + 'の25分レシピ' : '今日の25分レシピ');
         document.getElementById('evRecipeTitle').textContent = recipe.title;
-        document.getElementById('evRecipeTime').textContent = batch ? '約40分・3食分' : '約' + recipe.minutes + '分';
+        document.getElementById('evRecipeTime').textContent = batch ? '約' + evPortionMinutes() + '分・' + portion + '食分' : '約' + recipe.minutes + '分';
         const tripEl = document.getElementById('evRecipeTrip');
         tripEl.textContent = recipe.trip;
         tripEl.classList.toggle('is-trip', recipe.trip.indexOf('1往復') !== -1);
         document.getElementById('evRecipeTools').textContent = recipe.tools
-          + (batch ? '／3食分' : '／1人分、準備から盛り付けまで');
+          + (batch ? '／' + portion + '食分' + (portion === 2 ? '（夕食＋翌日昼）' : '') : '／1人分、準備から盛り付けまで');
         document.getElementById('evIngredientsLabel').textContent =
-          batch ? 'Ingredients 材料（3食分）' : 'Ingredients 材料（1人分）';
+          batch ? 'Ingredients 材料（' + portion + '食分）' : 'Ingredients 材料（1人分）';
         document.querySelectorAll('[data-portion]').forEach((btn) => {
           const on = Number(btn.getAttribute('data-portion')) === evPortion();
           btn.classList.toggle('selected', on);
           btn.setAttribute('aria-pressed', String(on));
         });
         document.getElementById('evRecipeTimerBtn').textContent =
-          batch ? '40分タイマー開始（3食分）' : '25分タイマー開始';
+          batch ? evPortionMinutes() + '分タイマー開始（' + portion + '食分）' : '25分タイマー開始';
 
         const noteEl = document.getElementById('evRecipeNote');
         noteEl.innerHTML = '';
         noteEl.classList.toggle('show', batch || evRecipeTired || isPreview);
         noteEl.classList.toggle('is-batch', batch);
         if (batch) {
-          noteEl.textContent = '調味料はまず2.5倍、味を見て足す。残りは冷蔵2日まで、3食目は冷凍。小さい鍋・スチーマーは3食分入らない物もあるので、入らなければ2回に分ける。';
+          noteEl.textContent = portion === 2 ? '夕食＋翌日昼。昼分はすぐ冷蔵し温め直す。魚は先に食べる。調味料はまず1.5倍。' : '調味料はまず2.5倍、味を見て足す。残りは冷蔵2日まで、3食目は冷凍。小さい鍋・スチーマーは3食分入らない物もあるので、入らなければ2回に分ける。';
         } else if (evRecipeTired) {
           noteEl.textContent = '今日のレシピの代わり。「疲れた日」をもう一度押すと戻る。';
         } else if (isPreview) {
@@ -1327,7 +1331,7 @@
         ingEl.innerHTML = '';
         recipe.ingredients.forEach((text) => {
           const li = document.createElement('li');
-          li.textContent = batch ? evScaleIngredient(text) : text;
+          li.textContent = batch ? evScaleIngredient(text, portion) : text;
           ingEl.appendChild(li);
         });
         const stepsEl = document.getElementById('evRecipeSteps');
@@ -1358,8 +1362,9 @@
       });
       document.querySelectorAll('[data-portion]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.portion = Number(btn.getAttribute('data-portion')) === 3 ? 3 : 1;
-          state.timerMinutes = state.portion === 3 ? 40 : 25;
+          const p = Number(btn.getAttribute('data-portion'));
+          state.portion = [1,2,3].indexOf(p) !== -1 ? p : 2;
+          state.timerMinutes = evPortionMinutes();
           saveState();
           if (!evTimerInterval && !evTimerPaused) evTimerRemaining = evTimerTotal();
           evTimerDraw();
@@ -1369,7 +1374,7 @@
       document.getElementById('evRecipeTimerBtn').addEventListener('click', () => {
         setActiveTab('timer');
         if (evTimerInterval) { showToast('タイマーはすでに計測中'); return; }
-        state.timerMinutes = evPortion() === 3 ? 40 : 25;
+        state.timerMinutes = evPortionMinutes();
         saveState();
         evTimerRemaining = evTimerTotal();
         evTimerToggle();
@@ -1543,8 +1548,9 @@
         });
       }
 
-      // Cooking timer (25:00, or 40:00 for 3食分 batch), independent of render cycle.
-      function evTimerTotal() { return (state.timerMinutes === 40 ? 40 : 25) * 60; }
+      // Cooking timer (1食25:00 / 2食30:00 default / 3食40:00), independent of render cycle.
+      function evTimerMinutes() { return [25,30,40].indexOf(state.timerMinutes) !== -1 ? state.timerMinutes : 30; }
+      function evTimerTotal() { return evTimerMinutes() * 60; }
       let evTimerRemaining = evTimerTotal();
       let evTimerEndsAt = null;
       let evTimerInterval = null;
@@ -1560,7 +1566,7 @@
         const btn = document.getElementById('evTimerStartBtn');
         if (btn) btn.textContent = evTimerInterval ? '一時停止' : (evTimerPaused ? '再開' : '料理開始');
         document.querySelectorAll('[data-timer-min]').forEach((b) => {
-          const on = Number(b.getAttribute('data-timer-min')) === (state.timerMinutes === 40 ? 40 : 25);
+          const on = Number(b.getAttribute('data-timer-min')) === evTimerMinutes();
           b.classList.toggle('selected', on);
           b.setAttribute('aria-pressed', String(on));
         });
@@ -1621,7 +1627,8 @@
 
       document.querySelectorAll('[data-timer-min]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.timerMinutes = Number(btn.getAttribute('data-timer-min')) === 40 ? 40 : 25;
+          const m = Number(btn.getAttribute('data-timer-min'));
+          state.timerMinutes = [25,30,40].indexOf(m) !== -1 ? m : 30;
           saveState();
           if (!evTimerInterval && !evTimerPaused) evTimerRemaining = evTimerTotal();
           evTimerDraw();
@@ -2042,7 +2049,7 @@
         const backup = JSON.stringify({
           app: 'yoru-no-shukan', version: 1, exportedAt: new Date().toISOString(),
           eveningCheckins: state.eveningCheckins, shoppingList: state.shoppingList, shoppingWeekOf: state.shoppingWeekOf, activeTab: state.activeTab,
-          portion: evPortion(), timerMinutes: state.timerMinutes === 40 ? 40 : 25
+          portion: evPortion(), timerMinutes: evTimerMinutes()
         }, null, 2);
         const blob = new Blob([backup], { type: 'application/json' });
         const a = document.createElement('a');
