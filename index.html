@@ -252,6 +252,13 @@
     .ev-shopping-add .btn-primary { padding: 10px 20px; }
     .ev-shopping-actions { flex: none; display: flex; gap: 6px; margin-top: 6px; }
     .ev-shopping-actions .btn-outline { flex: 1; padding: 9px 4px; font-size: 12.5px; }
+    .ev-shopping-empty { grid-column: 1 / -1; text-align: center; padding: 12vh 0 4vh; }
+    .ev-shopping-empty-title { font-size: 34px; font-weight: 750; letter-spacing: .04em; }
+    .ev-shopping-empty-sub { margin-top: 8px; font-size: 12.5px; color: var(--mid); }
+    .ev-shopping-collapsed { grid-column: 1 / -1; text-align: left; background: none; border: none;
+      padding: 10px 2px 2px; font-size: 12px; color: var(--grey); cursor: pointer; }
+    .toast button { margin-left: 14px; background: none; border: none; color: #fff;
+      font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
     .ev-shopping-note { flex: none; font-size: 10.5px; color: var(--mid); line-height: 1.45; margin-top: 7px; }
 
     /* Sheets (Record / Settings) */
@@ -457,7 +464,7 @@
           <h3 class="sr-only">週間買い物リスト</h3>
           <div id="evShoppingList"></div>
           <div class="ev-shopping-add">
-            <input type="text" id="evShoppingAddInput" placeholder="自分で追加（例：牛乳）" maxlength="60" />
+            <input type="text" id="evShoppingAddInput" placeholder="自分で追加（例：卵）" maxlength="60" />
             <button type="button" class="btn-primary" id="evShoppingAddBtn">追加</button>
           </div>
           <div class="ev-shopping-actions">
@@ -669,6 +676,25 @@
         el.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+      function showActionToast(msg, actionLabel, onAction) {
+        const el = document.getElementById('toast');
+        el.innerHTML = '';
+        const span = document.createElement('span');
+        span.textContent = msg;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = actionLabel;
+        btn.addEventListener('click', () => {
+          el.classList.remove('show');
+          clearTimeout(toastTimer);
+          onAction();
+        });
+        el.appendChild(span);
+        el.appendChild(btn);
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
       }
       function copyText(text, successMsg) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1128,69 +1154,131 @@
         return row;
       }
 
+      let evShoppingShowBought = false;
+      let evShoppingShowHidden = false;
+      function evShoppingCollapsedSection(label, count, expanded, onToggle, rows) {
+        const frag = document.createDocumentFragment();
+        const head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'ev-shopping-collapsed';
+        head.textContent = label + ' ' + count + '件 ' + (expanded ? '▾' : '▸');
+        head.setAttribute('aria-expanded', String(expanded));
+        head.addEventListener('click', onToggle);
+        frag.appendChild(head);
+        if (expanded) rows.forEach((r) => frag.appendChild(r));
+        return frag;
+      }
+      function evShoppingDoneRow(name, onRestore) {
+        const row = document.createElement('div');
+        row.className = 'ev-shopping-item';
+        const label = document.createElement('span');
+        label.className = 'ev-shopping-hidden-name';
+        label.textContent = name;
+        const restore = document.createElement('button');
+        restore.type = 'button';
+        restore.className = 'ev-shopping-restore';
+        restore.textContent = '戻す';
+        restore.addEventListener('click', onRestore);
+        row.appendChild(label);
+        row.appendChild(restore);
+        return row;
+      }
       function renderEvShopping(force) {
         const listEl = document.getElementById('evShoppingList');
         if (!listEl) return;
-        // Periodic re-renders must not rebuild the list while the user is using it.
         if (!force && document.activeElement && listEl.contains(document.activeElement)) return;
         const sl = ensureShoppingList();
         listEl.innerHTML = '';
+        let visibleCount = 0;
         EV_SHOPPING_GROUPS.forEach(({ group, items }) => {
-          const visible = items.filter((name) => !sl.hidden[name]);
+          const visible = items.filter((name) => !sl.hidden[name] && !sl.checked[name]);
           if (!visible.length) return;
+          visibleCount += visible.length;
           const head = document.createElement('div');
           head.className = 'ev-shopping-group-name';
           head.textContent = group;
           listEl.appendChild(head);
           visible.forEach((name) => {
-            listEl.appendChild(evShoppingRow(name, !!sl.checked[name],
+            listEl.appendChild(evShoppingRow(name, false,
               (checked) => {
-                if (checked) sl.checked[name] = true; else delete sl.checked[name];
+                if (!checked) return;
+                sl.checked[name] = true;
                 saveState(); renderEvShopping(true);
+                showActionToast('買えた ✓', '戻す', () => {
+                  delete sl.checked[name]; saveState(); renderEvShopping(true);
+                });
               },
               () => { sl.hidden[name] = true; saveState(); renderEvShopping(true); }));
           });
         });
-        if (sl.custom.length) {
+        const customVisible = sl.custom.filter((c) => !c.checked);
+        if (customVisible.length) {
+          visibleCount += customVisible.length;
           const head = document.createElement('div');
           head.className = 'ev-shopping-group-name';
           head.textContent = '自分で追加';
           listEl.appendChild(head);
-          sl.custom.forEach((item) => {
-            listEl.appendChild(evShoppingRow(item.name, !!item.checked,
-              (checked) => { item.checked = checked; saveState(); renderEvShopping(true); },
+          customVisible.forEach((item) => {
+            listEl.appendChild(evShoppingRow(item.name, false,
+              (checked) => {
+                if (!checked) return;
+                item.checked = true;
+                saveState(); renderEvShopping(true);
+                showActionToast('買えた ✓', '戻す', () => {
+                  item.checked = false; saveState(); renderEvShopping(true);
+                });
+              },
               () => {
                 sl.custom = sl.custom.filter((c) => c !== item);
                 saveState(); renderEvShopping(true);
               }));
           });
         }
-        const hiddenNames = [];
+        const boughtRows = [];
         EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((name) => {
-          if (sl.hidden[name]) hiddenNames.push(name);
+          if (!sl.hidden[name] && sl.checked[name]) {
+            boughtRows.push(evShoppingDoneRow(name, () => {
+              delete sl.checked[name]; saveState(); renderEvShopping(true);
+            }));
+          }
         }));
-        if (hiddenNames.length) {
-          const head = document.createElement('div');
-          head.className = 'ev-shopping-group-name';
-          head.textContent = '消したもの';
-          listEl.appendChild(head);
-          hiddenNames.forEach((name) => {
-            const row = document.createElement('div');
-            row.className = 'ev-shopping-item';
-            const label = document.createElement('span');
-            label.className = 'ev-shopping-hidden-name';
-            label.textContent = name;
-            const restore = document.createElement('button');
-            restore.type = 'button';
-            restore.className = 'ev-shopping-restore';
-            restore.textContent = '戻す';
-            restore.addEventListener('click', () => {
+        sl.custom.filter((c) => c.checked).forEach((item) => {
+          boughtRows.push(evShoppingDoneRow(item.name, () => {
+            item.checked = false; saveState(); renderEvShopping(true);
+          }));
+        });
+        const hiddenRows = [];
+        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((name) => {
+          if (sl.hidden[name]) {
+            hiddenRows.push(evShoppingDoneRow(name, () => {
               delete sl.hidden[name]; saveState(); renderEvShopping(true);
-            });
-            row.appendChild(label);
-            row.appendChild(restore);
-            listEl.appendChild(row);
-          });
+            }));
+          }
+        }));
+        if (!visibleCount) {
+          const empty = document.createElement('div');
+          empty.className = 'ev-shopping-empty';
+          const title = document.createElement('div');
+          title.className = 'ev-shopping-empty-title';
+          title.textContent = '全部買えた';
+          const sub = document.createElement('div');
+          sub.className = 'ev-shopping-empty-sub';
+          sub.textContent = 'おつかれさま。報告をコピーしてClaudeに貼ってね。';
+          empty.appendChild(title);
+          empty.appendChild(sub);
+          listEl.appendChild(empty);
+        }
+        if (boughtRows.length) {
+          listEl.appendChild(evShoppingCollapsedSection('買えた', boughtRows.length,
+            evShoppingShowBought,
+            () => { evShoppingShowBought = !evShoppingShowBought; renderEvShopping(true); },
+            boughtRows));
+        }
+        if (hiddenRows.length) {
+          listEl.appendChild(evShoppingCollapsedSection('消したもの', hiddenRows.length,
+            evShoppingShowHidden,
+            () => { evShoppingShowHidden = !evShoppingShowHidden; renderEvShopping(true); },
+            hiddenRows));
         }
       }
 
@@ -1399,6 +1487,7 @@
         sl.checked = {};
         sl.hidden = {};
         sl.custom.forEach((c) => { c.checked = false; });
+        evShoppingShowBought = false; evShoppingShowHidden = false;
         saveState();
         renderEvShopping(true);
         showToast('チェックをリセットしました（追加したものは残ります）');
