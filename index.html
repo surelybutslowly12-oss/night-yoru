@@ -376,7 +376,7 @@
             <span class="ev-hero-streak" id="evHeroStreak">連続0日</span>
           </div>
           <div class="ev-hero-word" id="evHeroName">料理</div>
-          <p class="ev-hero-sub" id="evHeroSub">今夜は料理から ・ シャワー22:30</p>
+          <p class="ev-hero-sub" id="evHeroSub">今夜は料理から ・ シャワー22:50</p>
           <p class="ev-progress" aria-label="今夜の流れ">
             <span class="ev-stage" data-stage="cooking">料理</span>
             <span class="ev-arrow" aria-hidden="true">→</span>
@@ -786,7 +786,7 @@
       function evWarningText() {
         const now = new Date();
         const nowMins = now.getHours() * 60 + now.getMinutes();
-        const anchor = 22 * 60 + 30;
+        const anchor = 22 * 60 + 50;
         if (nowMins >= anchor || now.getHours() < 4) {
           const rec = ensureEveningCheckins()[evTonightKey(now)];
           if (!rec || rec.shower !== true) {
@@ -806,7 +806,7 @@
           return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (addDay || 0), h, m, 0);
         }
         if (mins < 30) return { key: 'end', time: '00:30', name: '勉強終了', target: at(0, 30, 0) };
-        if (mins < 22 * 60 + 30) return { key: 'shower', time: '22:30', name: 'シャワー', target: at(22, 30, 0) };
+        if (mins < 22 * 60 + 50) return { key: 'shower', time: '22:50', name: 'シャワー', target: at(22, 50, 0) };
         if (mins < 23 * 60 + 30) return { key: 'study', time: '23:30', name: '建築の勉強', target: at(23, 30, 0) };
         return { key: 'end', time: '00:30', name: '勉強終了', target: at(0, 30, 1) };
       }
@@ -847,7 +847,7 @@
           word = '建築の勉強';
           sub = '00:30まで ・ ' + evFormatRemaining(remainMs);
           soon = remainMs < 30 * 60000;
-        } else if (mins >= 22 * 60 + 30) {
+        } else if (mins >= 22 * 60 + 50) {
           // Shower window: shower now, study at 23:30.
           stage = 'shower';
           word = 'シャワー';
@@ -857,13 +857,13 @@
           // Cooking done (or skipped today): next is the shower.
           stage = 'shower';
           word = 'シャワー';
-          sub = '22:30 ・ ' + evFormatRemaining(remainMs);
+          sub = '22:50 ・ ' + evFormatRemaining(remainMs);
           soon = remainMs < 30 * 60000;
         } else {
           // Cooking not done yet: the night starts with cooking.
           stage = 'cooking';
           word = '料理';
-          sub = (mins < 18 * 60 ? '今夜は料理から' : '帰宅したら25分で') + ' ・ シャワー22:30';
+          sub = (mins < 18 * 60 ? '今夜は料理から' : '帰宅したら25分で') + ' ・ シャワー22:50';
           soon = remainMs < 30 * 60000;
         }
         nameEl.textContent = word;
@@ -1788,7 +1788,7 @@
             label: it.key === 'cooking' && rec.cooking === 'skip' ? '料理（なし）' : it.label,
             done: rec[it.key] === true || rec[it.key] === 'skip'
           })),
-          showerTime: '22:30',
+          showerTime: '22:50',
           studyStart: '23:30',
           studyEnd: '00:30',
           recipe: {
@@ -1917,7 +1917,7 @@
           '    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + (addDay || 0), h, m, 0);',
           '  }',
           '  if (mins < 30) return { label: "勉強終了まで", time: "00:30", target: at(0, 30, 0) };',
-          '  if (mins < 22 * 60 + 30) return { label: "シャワーまで", time: "22:30", target: at(22, 30, 0) };',
+          '  if (mins < 22 * 60 + 50) return { label: "シャワーまで", time: "22:50", target: at(22, 50, 0) };',
           '  if (mins < 23 * 60 + 30) return { label: "建築の勉強まで", time: "23:30", target: at(23, 30, 0) };',
           '  return { label: "勉強終了まで", time: "00:30", target: at(0, 30, 1) };',
           '}',
