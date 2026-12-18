@@ -316,6 +316,14 @@
     .settings-input:focus { border-bottom-color: var(--ink); }
     .settings-btn-row { display: flex; flex-direction: column; gap: 8px; }
     .settings-btn-row .btn-primary, .settings-btn-row .btn-outline { width: 100%; padding: 12px 16px; font-size: 14px; }
+    .ev-swap-btn { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--pill-light); font-size: 13px; font-weight: 600; }
+    .swap-current { font-size: 15px; font-weight: 600; margin: 4px 0 14px; line-height: 1.5; }
+    .swap-label { display: block; font-size: 12px; color: var(--grey); margin: 12px 0 2px; }
+    .swap-input { width: 100%; box-sizing: border-box; padding: 10px 2px; border: none; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 16px; outline: none; background: transparent; }
+    .swap-input:focus { border-bottom-color: var(--ink); }
+    .swap-status { font-size: 13px; color: var(--mid); margin: 14px 0; min-height: 18px; }
+    .swap-send { width: 100%; padding: 13px 16px; font-size: 15px; }
+    .swap-send:disabled { opacity: .45; }
 
     .toast {
       position: fixed; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); left: 50%;
@@ -441,6 +449,7 @@
             <div class="ev-recipe-fetch-row">
               <span class="ev-recipe-fetch-status" id="evRecipeFetchStatus">レシピ取得中…</span>
               <button type="button" class="ev-recipe-refetch" id="evRecipeRefetchBtn">レシピを再取得</button>
+              <button type="button" class="ev-swap-btn" id="evSwapBtn">換菜</button>
             </div>
           </div>
         </div>
@@ -534,6 +543,14 @@
         </div>
       </div>
       <div class="settings-card">
+        <p class="settings-card-title">換菜リクエスト</p>
+        <p class="settings-text">レシピ画面の「換菜」から Muse に変更を頼めます。同じ端末の A.note / JP VOCAB の token があれば自動で使います。なければ、同じ token をここに1回貼ってください（この端末だけに保存されます）。<br><span id="swapTokenStatus">token 未確認</span></p>
+        <div class="settings-row">
+          <label class="settings-label" for="swapTokenInput">token</label>
+          <input type="password" id="swapTokenInput" class="settings-input" placeholder="貼り付け（保存済みの場合は空でOK）" autocomplete="off" autocapitalize="off" />
+        </div>
+      </div>
+      <div class="settings-card">
         <p class="settings-card-title">バックアップ・移行</p>
         <p class="settings-text">チェック記録と買い物リストはこのブラウザ内に保存されます。別ブラウザやホーム画面アプリへ移すときはバックアップファイルで移行してください。schedule 版のバックアップファイルも読み込めます（夜のチェックと買い物リストだけを取り込みます）。</p>
         <div class="settings-btn-row">
@@ -544,6 +561,25 @@
           </label>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="swapSheet" role="dialog" aria-modal="true" aria-label="換菜リクエスト">
+    <div class="sheet-head">
+      <div>
+        <p class="micro">Swap</p>
+        <h2 class="sheet-title">換菜</h2>
+      </div>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="閉じる">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="swap-current" id="swapCurrent"></p>
+      <label class="swap-label" for="swapReasonInput">理由（空でもOK）</label>
+      <input type="text" class="swap-input" id="swapReasonInput" placeholder="不想吃魚／想吃中華／清淡一點" maxlength="120" />
+      <label class="swap-label" for="swapDesiredInput">食べたいもの（空でもOK）</label>
+      <input type="text" class="swap-input" id="swapDesiredInput" placeholder="例：番茄炒蛋" maxlength="80" />
+      <p class="swap-status" id="swapStatus"></p>
+      <button type="button" class="btn-primary swap-send" id="swapSendBtn">Museに頼む</button>
     </div>
   </div>
 
@@ -2455,6 +2491,143 @@
 
 
       // Overlay sheets (Record / Settings) so the main screen never scrolls.
+
+      // ---- 換菜 request: writes to private a-note-data/recipe-swap-request.json ----
+      const SWAP_TOKEN_KEY = 'yoru_swap_token_v1';
+      const SWAP_SHARED_TOKEN_KEYS = ['a-note-sync-v1', 'jp_vocab_sync_v1', 'minimal_vocab_sync_v1', 'jp_notebook_sync_v1'];
+      let swapTarget = null;
+      function swapToken() {
+        try {
+          const own = (localStorage.getItem(SWAP_TOKEN_KEY) || '').trim();
+          if (own) return own;
+          for (const key of SWAP_SHARED_TOKEN_KEYS) {
+            try {
+              const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+              if (parsed && typeof parsed.token === 'string' && parsed.token.trim()) return parsed.token.trim();
+            } catch (e) {}
+          }
+        } catch (e) {}
+        return '';
+      }
+      function swapTokenStatusText() {
+        return swapToken() ? 'token 設定済み（換菜を送れます）' : 'token未設定（上の欄に1回貼ってください）';
+      }
+      function refreshSwapTokenStatus() {
+        const el = document.getElementById('swapTokenStatus');
+        if (el) el.textContent = swapTokenStatusText();
+      }
+      function currentSwapTarget() {
+        const tired = evTiredSelected();
+        const idx = tired ? 'tired'
+          : Math.min(evRecipePreviewDay === null ? evRecipeTodayIndex() : evRecipePreviewDay, EV_RECIPES.length - 1);
+        const recipe = tired ? EV_RECIPE_TIRED : EV_RECIPES[idx];
+        return {
+          slotIndex: idx,
+          dayLabel: tired ? '疲れた日' : (recipe.day || ''),
+          currentTitle: recipe.title || ''
+        };
+      }
+      function openSwapSheet() {
+        swapTarget = currentSwapTarget();
+        document.getElementById('swapCurrent').textContent =
+          swapTarget.dayLabel + '：' + swapTarget.currentTitle;
+        const status = document.getElementById('swapStatus');
+        status.textContent = swapToken() ? '' : 'token未設定。Settings で1回貼ってください。';
+        openSheet('swapSheet');
+      }
+      function b64Utf8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin);
+      }
+      function unb64Utf8(b64) {
+        const bin = atob(String(b64 || '').replace(/\s/g, ''));
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      }
+      async function sendSwapRequest() {
+        const status = document.getElementById('swapStatus');
+        const btn = document.getElementById('swapSendBtn');
+        const token = swapToken();
+        if (!token) {
+          status.textContent = 'token未設定。Settings で1回貼ってください。';
+          return;
+        }
+        if (!swapTarget) swapTarget = currentSwapTarget();
+        const now = new Date();
+        const req = {
+          id: now.getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
+          requestedAt: now.toISOString(),
+          weekOf: evRecipeWeekOf,
+          slotIndex: swapTarget.slotIndex,
+          dayLabel: swapTarget.dayLabel,
+          currentTitle: swapTarget.currentTitle,
+          reason: document.getElementById('swapReasonInput').value.trim(),
+          desired: document.getElementById('swapDesiredInput').value.trim(),
+          status: 'pending'
+        };
+        const api = 'https://api.github.com/repos/surelybutslowly12-oss/a-note-data/contents/recipe-swap-request.json';
+        const headers = {
+          'Authorization': 'Bearer ' + token,
+          'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        };
+        btn.disabled = true;
+        status.textContent = '送信中…';
+        try {
+          let requests = [];
+          let sha = null;
+          const getRes = await fetch(api + '?ref=main', { headers });
+          if (getRes.ok) {
+            const data = await getRes.json();
+            sha = data.sha || null;
+            try {
+              const parsed = JSON.parse(unb64Utf8(data.content));
+              if (Array.isArray(parsed.requests)) requests = parsed.requests;
+              else if (parsed && parsed.id) requests = [parsed];
+            } catch (e) { requests = []; }
+          } else if (getRes.status !== 404) {
+            throw new Error('GET ' + getRes.status);
+          }
+          requests = requests.filter((r) => r && r.id !== req.id);
+          requests.push(req);
+          requests = requests.slice(-20);
+          const body = {
+            message: 'recipe swap request ' + req.id,
+            content: b64Utf8(JSON.stringify({ version: 1, requests }, null, 2)),
+            branch: 'main'
+          };
+          if (sha) body.sha = sha;
+          const putRes = await fetch(api, {
+            method: 'PUT',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+            body: JSON.stringify(body)
+          });
+          if (!putRes.ok) throw new Error('PUT ' + putRes.status);
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          status.textContent = '送信済み ' + hh + ':' + mm + '。Muse が替えたらお知らせします。';
+          showToast('換菜リクエスト送信済み');
+        } catch (e) {
+          status.textContent = '送信失敗（' + e.message + '）。書いた内容はそのまま残っています。';
+        } finally {
+          btn.disabled = false;
+        }
+      }
+      document.getElementById('evSwapBtn').addEventListener('click', openSwapSheet);
+      document.getElementById('swapSendBtn').addEventListener('click', sendSwapRequest);
+      document.getElementById('swapTokenInput').addEventListener('change', (e) => {
+        const v = e.target.value.trim();
+        if (v) {
+          try { localStorage.setItem(SWAP_TOKEN_KEY, v); } catch (err) {}
+          e.target.value = '';
+          showToast('token を保存しました');
+        }
+        refreshSwapTokenStatus();
+      });
+      refreshSwapTokenStatus();
+
       function openSheet(id) {
         document.getElementById('sheetBackdrop').classList.add('show');
         document.getElementById(id).classList.add('show');
