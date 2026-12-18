@@ -586,6 +586,10 @@
           if (typeof cand.shoppingWeekOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cand.shoppingWeekOf)) result.shoppingWeekOf = cand.shoppingWeekOf;
           if (cand.timerMinutes === 25 || cand.timerMinutes === 30 || cand.timerMinutes === 40) result.timerMinutes = cand.timerMinutes;
           if (typeof cand.widgetScriptName === 'string' && cand.widgetScriptName.trim()) result.widgetScriptName = cand.widgetScriptName.trim().slice(0, 64);
+          if (Object.prototype.hasOwnProperty.call(cand, 'tiredRecipeDate')) {
+            result.tiredRecipeDate = (typeof cand.tiredRecipeDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cand.tiredRecipeDate))
+              ? cand.tiredRecipeDate : null;
+          }
           if (hasCheckins) {
             result.eveningCheckins = sanitizeCheckins(cand.eveningCheckins);
             if (!result.eveningCheckins) return null;
@@ -601,7 +605,7 @@
 
       let migratedFromSchedule = false;
       function defaultState() {
-        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-18', activeTab: 'timer', portion: 2, timerMinutes: 30, widgetScriptName: 'NightWidget' };
+        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-18', activeTab: 'timer', portion: 2, timerMinutes: 30, widgetScriptName: 'NightWidget', tiredRecipeDate: null };
       }
       function loadState() {
         try {
@@ -617,6 +621,7 @@
               if (data.portion) s.portion = data.portion;
               if (data.timerMinutes) s.timerMinutes = data.timerMinutes;
               if (data.widgetScriptName) s.widgetScriptName = data.widgetScriptName;
+              if (Object.prototype.hasOwnProperty.call(data, 'tiredRecipeDate')) s.tiredRecipeDate = data.tiredRecipeDate;
               return s;
             }
           }
@@ -637,6 +642,7 @@
               if (data.portion) s.portion = data.portion;
               if (data.timerMinutes) s.timerMinutes = data.timerMinutes;
               if (data.widgetScriptName) s.widgetScriptName = data.widgetScriptName;
+              if (Object.prototype.hasOwnProperty.call(data, 'tiredRecipeDate')) s.tiredRecipeDate = data.tiredRecipeDate;
                 migratedFromSchedule = true;
                 return s;
               }
@@ -1427,6 +1433,13 @@
       }
       let evRecipePreviewDay = null; // null = today
       let evRecipeTired = false;
+      // Tired-day selection persists for tonight only (auto-expires next day).
+      function evTiredSelected() { return state.tiredRecipeDate === evTonightKey(); }
+      function evSetTired(on) {
+        state.tiredRecipeDate = on ? evTonightKey() : null;
+        evRecipeTired = !!on;
+        saveState();
+      }
 
       // Recipe cycle runs Fri, Sat, Mon, Tue, Wed, Thu, next Fri (no Sunday).
       // weekOf is the cycle's starting Friday; slots are day offsets
@@ -1495,6 +1508,7 @@
       function renderEvRecipe() {
         const card = document.getElementById('evRecipeCard');
         if (!card) return;
+        evRecipeTired = evTiredSelected();
         const todayIdx = evRecipeTodayIndex();
         const sundayPreview = evRecipeIsSunday() && evRecipePreviewDay === null && !evRecipeTired;
         const idx = Math.min(evRecipePreviewDay === null ? todayIdx : evRecipePreviewDay, EV_RECIPES.length - 1);
@@ -1531,10 +1545,10 @@
         noteEl.classList.toggle('is-batch', batch);
         if (sundayPreview) {
           noteEl.textContent = '日曜日は休み。月曜のレシピを先に見ている。' + (batch ? '昼分はすぐ冷蔵し温め直す。' : '');
+        } else if (evRecipeTired) {
+          noteEl.textContent = '「同期する（3つ全部）」を押すとウィジェットも変わる。もう一度「疲れた日」で戻る。' + (batch ? '昼分はすぐ冷蔵。' : '');
         } else if (batch) {
           noteEl.textContent = portion === 2 ? '夕食＋翌日昼。昼分はすぐ冷蔵し温め直す。魚は先に食べる。調味料はまず1.5倍。' : '調味料はまず2.5倍、味を見て足す。残りは冷蔵2日まで、3食目は冷凍。小さい鍋・スチーマーは3食分入らない物もあるので、入らなければ2回に分ける。';
-        } else if (evRecipeTired) {
-          noteEl.textContent = '今日のレシピの代わり。「疲れた日」をもう一度押すと戻る。';
         } else if (isPreview) {
           noteEl.appendChild(document.createTextNode('プレビュー中。チェックの日付は変わらない。'));
           const back = document.createElement('button');
@@ -1584,12 +1598,12 @@
       document.querySelectorAll('#evRecipeDays .ev-recipe-day').forEach((btn) => {
         btn.addEventListener('click', () => {
           evRecipePreviewDay = Number(btn.getAttribute('data-recipe-day'));
-          evRecipeTired = false;
+          evSetTired(false);
           renderEvRecipe();
         });
       });
       document.getElementById('evRecipeTiredBtn').addEventListener('click', () => {
-        evRecipeTired = !evRecipeTired;
+        evSetTired(!evTiredSelected());
         renderEvRecipe();
       });
       document.querySelectorAll('[data-portion]').forEach((btn) => {
@@ -1885,6 +1899,8 @@
         const rec = all[key] || {};
         const done = EVENING_ITEMS.filter((it) => rec[it.key] === true || rec[it.key] === 'skip').length;
         const todayRecipe = EV_RECIPES[Math.min(evRecipeTodayIndex(), EV_RECIPES.length - 1)];
+        const tired = state.tiredRecipeDate === key;
+        const syncRecipe = tired ? EV_RECIPE_TIRED : todayRecipe;
         const sl = ensureShoppingList();
         const remaining = [];
         let shopDone = 0;
@@ -1923,10 +1939,11 @@
           recipe: {
             date: key,
             weekOf: evRecipeWeekOf,
-            weekday: todayRecipe.day,
-            title: todayRecipe.title,
-            minutes: todayRecipe.minutes,
-            trip: todayRecipe.trip
+            weekday: tired ? '疲れた日' : todayRecipe.day,
+            title: syncRecipe.title,
+            minutes: syncRecipe.minutes,
+            trip: syncRecipe.trip,
+            tired: tired
           },
           shopping: {
             remaining: remaining.slice(0, 12).map((n) => String(n).slice(0, 40)),
@@ -2293,7 +2310,7 @@
         const backup = JSON.stringify({
           app: 'yoru-no-shukan', version: 1, exportedAt: new Date().toISOString(),
           eveningCheckins: state.eveningCheckins, shoppingList: state.shoppingList, shoppingWeekOf: state.shoppingWeekOf, activeTab: state.activeTab,
-          portion: evPortion(), timerMinutes: evTimerMinutes(), widgetScriptName: state.widgetScriptName || 'NightWidget'
+          portion: evPortion(), timerMinutes: evTimerMinutes(), widgetScriptName: state.widgetScriptName || 'NightWidget', tiredRecipeDate: state.tiredRecipeDate || null
         }, null, 2);
         const blob = new Blob([backup], { type: 'application/json' });
         const a = document.createElement('a');
@@ -2322,6 +2339,7 @@
           if (data.activeTab) { state.activeTab = data.activeTab; applyActiveTab(); }
           if (data.portion) state.portion = data.portion;
           if (data.widgetScriptName) { state.widgetScriptName = data.widgetScriptName; syncScriptNameInput(); }
+          if (Object.prototype.hasOwnProperty.call(data, 'tiredRecipeDate')) state.tiredRecipeDate = data.tiredRecipeDate;
           if (data.timerMinutes) { state.timerMinutes = data.timerMinutes; if (!evTimerInterval && !evTimerPaused) evTimerRemaining = evTimerTotal(); evTimerDraw(); }
           evEditingDate = null;
           evNoteLoadedFor = null;
