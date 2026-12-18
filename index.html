@@ -81,11 +81,12 @@
     }
 
     /* Timer tab: words first, one big number (the cooking timer) */
-    .ev-hero { flex: none; padding: clamp(10px, 2.4vh, 26px) 0 clamp(12px, 2.4vh, 24px); border-bottom: 1px solid var(--line); }
+    #tabPanelTimer.active { justify-content: center; padding-bottom: 8vh; }
+    .ev-hero { flex: none; padding: 0 0 clamp(18px, 4vh, 40px); }
     .ev-hero-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
     .ev-hero-streak { font-size: 12px; color: var(--grey); letter-spacing: .04em; white-space: nowrap; }
     .ev-hero-word {
-      font-size: clamp(40px, 7vh, 60px); font-weight: 650; letter-spacing: -.03em;
+      font-size: clamp(56px, 10vh, 84px); font-weight: 650; letter-spacing: -.03em;
       line-height: 1.12; margin-top: clamp(6px, 1.4vh, 14px);
     }
     .ev-hero-sub { font-size: 13.5px; color: var(--mid); margin-top: 6px; font-variant-numeric: tabular-nums; }
@@ -107,7 +108,7 @@
 
     .ev-timer-row { flex: none; display: flex; align-items: center; gap: 14px; margin-top: 4px; }
     .ev-timer-display {
-      font-size: clamp(40px, 6.4vh, 56px); font-weight: 650; letter-spacing: -.045em;
+      font-size: clamp(48px, 8vh, 72px); font-weight: 650; letter-spacing: -.045em;
       line-height: 1; font-variant-numeric: tabular-nums; flex: none;
     }
     .ev-timer-display.done { color: var(--danger); }
@@ -172,6 +173,7 @@
     .ev-recipe-day.is-today { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--grey); }
     .ev-recipe-day.is-today .ev-recipe-today-mark { display: block; }
     .ev-recipe-day.selected { background: var(--pill-dark); color: #fff; box-shadow: none; }
+    .ev-recipe-day[data-recipe-day="6"] { font-size: 12px; }
     .ev-recipe-note.show { display: block; }
     .ev-recipe-note {
       display: none; flex: none; font-size: 11px; color: var(--mid); line-height: 1.4; margin-top: 6px;
@@ -371,23 +373,8 @@
 
       <div class="tab-panel" id="tabPanelTimer" data-tab-panel="timer" role="tabpanel">
         <div class="ev-hero">
-          <div class="ev-hero-top">
-            <p class="micro">Next</p>
-            <span class="ev-hero-streak" id="evHeroStreak">連続0日</span>
-          </div>
           <div class="ev-hero-word" id="evHeroName">料理</div>
-          <p class="ev-hero-sub" id="evHeroSub">今夜は料理から ・ シャワー22:50</p>
-          <p class="ev-progress" aria-label="今夜の流れ">
-            <span class="ev-stage" data-stage="cooking">料理</span>
-            <span class="ev-arrow" aria-hidden="true">→</span>
-            <span class="ev-stage" data-stage="shower">シャワー</span>
-            <span class="ev-arrow" aria-hidden="true">→</span>
-            <span class="ev-stage" data-stage="study">勉強</span>
-            <span class="ev-arrow" aria-hidden="true">→</span>
-            <span class="ev-stage" data-stage="end">終了</span>
-          </p>
         </div>
-        <div class="ev-warning" id="evWarning"></div>
         <div class="section-head">
           <p class="micro">Cooking timer</p>
           <div class="seg" role="group" aria-label="タイマーの長さ">
@@ -406,14 +393,6 @@
             </div>
           </div>
         </div>
-        <p class="ev-timer-label">時間になったら仕上げて終わり</p>
-        <div class="section-head">
-          <p class="micro">Tonight's check</p>
-          <span class="ev-checkin-editing" id="evCheckinTitle"></span>
-        </div>
-        <div id="evCheckinRows"></div>
-        <input type="text" class="ev-note-input" id="evNoteInput" placeholder="一言メモ（空でもOK）" maxlength="80" />
-        <p class="ev-editing-note" id="evEditingNote"></p>
       </div>
 
       <div class="tab-panel" id="tabPanelRecipe" data-tab-panel="recipe" role="tabpanel">
@@ -421,13 +400,13 @@
           <h3 class="sr-only" id="evRecipeHeading">今日の25分レシピ</h3>
           <div class="ev-recipe-days-row">
           <div class="ev-recipe-days" id="evRecipeDays" role="group" aria-label="曜日のレシピを見る">
-            <button type="button" class="ev-recipe-day" data-recipe-day="0">月<span class="ev-recipe-today-mark">今日</span></button>
-            <button type="button" class="ev-recipe-day" data-recipe-day="1">火<span class="ev-recipe-today-mark">今日</span></button>
-            <button type="button" class="ev-recipe-day" data-recipe-day="2">水<span class="ev-recipe-today-mark">今日</span></button>
-            <button type="button" class="ev-recipe-day" data-recipe-day="3">木<span class="ev-recipe-today-mark">今日</span></button>
-            <button type="button" class="ev-recipe-day" data-recipe-day="4">金<span class="ev-recipe-today-mark">今日</span></button>
-            <button type="button" class="ev-recipe-day" data-recipe-day="5">土<span class="ev-recipe-today-mark">今日</span></button>
-            <button type="button" class="ev-recipe-day" data-recipe-day="6">日<span class="ev-recipe-today-mark">今日</span></button>
+            <button type="button" class="ev-recipe-day" data-recipe-day="0">金<span class="ev-recipe-today-mark">今日</span></button>
+            <button type="button" class="ev-recipe-day" data-recipe-day="1">土<span class="ev-recipe-today-mark">今日</span></button>
+            <button type="button" class="ev-recipe-day" data-recipe-day="2">月<span class="ev-recipe-today-mark">今日</span></button>
+            <button type="button" class="ev-recipe-day" data-recipe-day="3">火<span class="ev-recipe-today-mark">今日</span></button>
+            <button type="button" class="ev-recipe-day" data-recipe-day="4">水<span class="ev-recipe-today-mark">今日</span></button>
+            <button type="button" class="ev-recipe-day" data-recipe-day="5">木<span class="ev-recipe-today-mark">今日</span></button>
+            <button type="button" class="ev-recipe-day" data-recipe-day="6">翌金<span class="ev-recipe-today-mark">今日</span></button>
           </div>
           <button type="button" class="ev-recipe-tired" id="evRecipeTiredBtn" aria-pressed="false">疲れた日</button>
           </div>
@@ -488,8 +467,15 @@
       </div>
       <button type="button" class="sheet-close" data-close-sheet aria-label="閉じる">✕</button>
     </div>
-    <p class="settings-text">タップでその日を修正できます。</p>
+    <p class="settings-text">今夜のチェックと一言メモ。下の記録をタップするとその日を修正できます。</p>
     <div class="sheet-body">
+      <div class="section-head">
+        <p class="micro">Tonight's check</p>
+        <span class="ev-checkin-editing" id="evCheckinTitle"></span>
+      </div>
+      <div id="evCheckinRows"></div>
+      <input type="text" class="ev-note-input" id="evNoteInput" placeholder="一言メモ（空でもOK）" maxlength="80" />
+      <p class="ev-editing-note" id="evEditingNote"></p>
       <div id="evRecentList"></div>
     </div>
   </div>
@@ -615,7 +601,7 @@
 
       let migratedFromSchedule = false;
       function defaultState() {
-        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-14', activeTab: 'timer', portion: 2, timerMinutes: 30, widgetScriptName: 'NightWidget' };
+        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-18', activeTab: 'timer', portion: 2, timerMinutes: 30, widgetScriptName: 'NightWidget' };
       }
       function loadState() {
         try {
@@ -783,208 +769,329 @@
         return n;
       }
 
-      function evWarningText() {
-        const now = new Date();
-        const nowMins = now.getHours() * 60 + now.getMinutes();
-        const anchor = 22 * 60 + 50;
-        if (nowMins >= anchor || now.getHours() < 4) {
-          const rec = ensureEveningCheckins()[evTonightKey(now)];
-          if (!rec || rec.shower !== true) {
-            return '⚠ 先にシャワー、皿洗いは後でOK。';
-          }
-          if ((nowMins >= 23 * 60 + 30 || now.getHours() < 4) && rec.study !== true) {
-            return '⚠ 過去問を開いて、目の前の1問だけ。';
-          }
-        }
-        return '';
-      }
-
-      function evNextAnchor(now) {
-        const d = now ? new Date(now) : new Date();
-        const mins = d.getHours() * 60 + d.getMinutes();
-        function at(h, m, addDay) {
-          return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (addDay || 0), h, m, 0);
-        }
-        if (mins < 30) return { key: 'end', time: '00:30', name: '勉強終了', target: at(0, 30, 0) };
-        if (mins < 22 * 60 + 50) return { key: 'shower', time: '22:50', name: 'シャワー', target: at(22, 50, 0) };
-        if (mins < 23 * 60 + 30) return { key: 'study', time: '23:30', name: '建築の勉強', target: at(23, 30, 0) };
-        return { key: 'end', time: '00:30', name: '勉強終了', target: at(0, 30, 1) };
-      }
-
-      // Remaining time in words, as one quiet line under the hero word.
-      function evFormatRemaining(ms) {
-        if (ms < 60000) return 'あと1分未満';
-        const totalMin = Math.ceil(ms / 60000);
-        if (totalMin < 60) return 'あと' + totalMin + '分';
-        const h = Math.floor(totalMin / 60);
-        const m = totalMin % 60;
-        if (m === 0) return 'あと' + h + '時間';
-        return 'あと' + h + '時間' + m + '分';
-      }
-
       function evHeroDraw() {
         const nameEl = document.getElementById('evHeroName');
-        if (!nameEl) return;
-        const now = new Date();
-        const mins = now.getHours() * 60 + now.getMinutes();
-        const rec = ensureEveningCheckins()[evTonightKey(now)] || {};
-        const anchor = evNextAnchor(now);
-        const remainMs = anchor.target.getTime() - now.getTime();
-        // The night runs 料理 → シャワー → 勉強 → 終了. The hero word is the
-        // current stage; times/countdowns stay in the one small grey line.
-        let stage;
-        let word;
-        let sub;
-        let soon = false;
-        if (now.getHours() < 4 && mins >= 30) {
-          // Past 00:30 (still counted as the previous evening): done.
-          stage = 'end';
-          word = '終了';
-          sub = 'おつかれさま';
-        } else if (mins < 30 || mins >= 23 * 60 + 30) {
-          // Studying until 00:30.
-          stage = 'study';
-          word = '建築の勉強';
-          sub = '00:30まで ・ ' + evFormatRemaining(remainMs);
-          soon = remainMs < 30 * 60000;
-        } else if (mins >= 22 * 60 + 50) {
-          // Shower window: shower now, study at 23:30.
-          stage = 'shower';
-          word = 'シャワー';
-          sub = '勉強23:30 ・ ' + evFormatRemaining(remainMs);
-          soon = true;
-        } else if (rec.cooking === true || rec.cooking === 'skip') {
-          // Cooking done (or skipped today): next is the shower.
-          stage = 'shower';
-          word = 'シャワー';
-          sub = '22:50 ・ ' + evFormatRemaining(remainMs);
-          soon = remainMs < 30 * 60000;
-        } else {
-          // Cooking not done yet: the night starts with cooking.
-          stage = 'cooking';
-          word = '料理';
-          sub = (mins < 18 * 60 ? '今夜は料理から' : '帰宅したら25分で') + ' ・ シャワー22:50';
-          soon = remainMs < 30 * 60000;
-        }
-        nameEl.textContent = word;
-        const subEl = document.getElementById('evHeroSub');
-        subEl.textContent = sub;
-        subEl.classList.toggle('soon', soon);
-        document.getElementById('evHeroStreak').textContent = '連続' + evStreak() + '日';
-        document.querySelectorAll('.ev-stage').forEach((el) => {
-          const isCurrent = el.getAttribute('data-stage') === stage;
-          el.classList.toggle('is-current', isCurrent);
-          if (isCurrent) el.setAttribute('aria-current', 'true');
-          else el.removeAttribute('aria-current');
-        });
+        if (nameEl) nameEl.textContent = '料理';
       }
 
       const EV_RECIPES_EMBEDDED = [
-        {
-          day: '月曜日', title: '豚こま生姜焼き＋蒸しキャベツ', minutes: 21, trip: '1階 1往復',
-          tools: '道具：IHフライパン＋スチーマー（キャベツ）＋レンジ（1階・冷凍ごはん）／レンジは600W目安',
-          ingredients: ['豚こま120g', '玉ねぎ1/4個', 'キャベツ80g', '冷凍ごはん150g', 'サラダ油小さじ1', '醤油大さじ1', 'みりん大さじ1', '砂糖小さじ1', '生姜チューブ2cm'],
-          steps: [
-            ['0–5分', 'キャベツはざく切り、玉ねぎは薄切り。醤油・みりん・砂糖・生姜を混ぜてたれを作る。冷凍ごはんは耐熱容器に入れてトレーにのせておく。'],
-            ['5–9分', 'フライパンに油を熱し、豚こまを広げて中火で炒める。赤い部分がなくなるまで火を通す。'],
-            ['9–13分', '玉ねぎを加えて炒め、たれを絡めて照りを出す。IHを切る。'],
-            ['13–14分', 'スチーマーのタンクに水を入れ、キャベツをバスケットに入れてタイマー5分で開始する（タイマーが止まるので、そのまま下りてよい）。'],
-            ['14–20分', '1階へ1往復。持っていくもの：トレー＋冷凍ごはん。レンジ600Wで3分温めて、持って帰るもの：温めたごはんだけ。'],
-            ['20–21分', '蒸しキャベツの上に生姜焼きをのせ、ごはんを添える。']
-          ]
-        },
-        {
-          day: '火曜日', title: '鮭のホイル焼き＋ほうれん草の和えもの', minutes: 23, trip: '1階 1往復',
-          tools: '道具：トースター＋レンジ（どちらも1階で完結）／レンジは600W目安',
-          ingredients: ['生鮭1切れ（80–100g）', '玉ねぎ1/4個', 'しめじ50g', '冷凍ほうれん草50g', '冷凍ごはん150g', 'バター10g', '醤油小さじ2', 'みりん小さじ2', '塩こしょう少々', 'ごま油小さじ1/2＋醤油小さじ1（ほうれん草用、小さい容器に入れておく）'],
-          steps: [
-            ['0–4分', 'ホイルに薄切り玉ねぎ・しめじ・塩こしょうした鮭・バター・醤油・みりんをのせて包む。トレーに全部のせる。'],
-            ['4–6分', '1階へ下りる。持っていくもの：鮭のホイル包み、冷凍ほうれん草（耐熱ボウル入り）、冷凍ごはん（耐熱容器入り）、皿、ほうれん草用のたれ。'],
-            ['6–8分', 'ホイル包みをトースターに入れて焼き始める（約12分）。その場で待つ間にレンジを使う。'],
-            ['8–13分', '待っている間にレンジ600Wで冷凍ごはんを3分、ほうれん草を2分温める。ほうれん草は水気を切ってたれで和える。ごはんは蓋をして保温する。'],
-            ['13–20分', '鮭が焼けるまでその場で待つ。一番厚い部分が不透明になってほぐれれば完成。足りなければ2分追加しても25分以内。'],
-            ['20–21分', 'ホイルごと皿にのせ、ごはんとほうれん草もトレーにのせる。'],
-            ['21–23分', '持って帰るもの：完成した夕食一式（トレーごと）。上がったらそのまま食べられる。']
-          ]
-        },
-        {
-          day: '水曜日', title: '親子丼', minutes: 21, trip: '1階 1往復',
-          tools: '道具：レンジ（1階・冷凍ごはん）＋IH小鍋／レンジは600W目安',
-          ingredients: ['鶏もも肉100g', '玉ねぎ1/4個', '卵2個', '冷凍ごはん150g', '水80ml', '醤油大さじ1', 'みりん大さじ1', '砂糖小さじ2', '和風だし小さじ1/2'],
-          steps: [
-            ['0–5分', '鶏肉は一口大、玉ねぎは薄切り、卵はざっと溶く。冷凍ごはんは耐熱容器に入れてトレーにのせる。'],
-            ['5–11分', '先に1階へ1往復。持っていくもの：トレー＋冷凍ごはん。レンジ600Wで3分温め、持って帰るもの：温めたごはん（蓋をして保温）。'],
-            ['11–14分', '小鍋に水・醤油・みりん・砂糖・だし・玉ねぎを入れて煮る。'],
-            ['14–19分', '鶏肉を加えて中火で煮る。中心に赤みがなくなるまで火を通す。'],
-            ['19–20分', '卵の2/3を回し入れて半熟にし、残りを加えて蓋をして1分蒸らす。'],
-            ['20–21分', 'ごはんの上にのせる。']
-          ]
-        },
-        {
-          day: '木曜日', title: '麻婆豆腐（辛さ控えめ）', minutes: 20, trip: '1階 1往復',
-          tools: '道具：IHフライパン＋レンジ（1階・冷凍ごはん）／レンジは600W目安',
-          ingredients: ['木綿豆腐150g', '豚ひき肉60g', '長ねぎ1/4本', '冷凍ごはん150g', '水100ml', '味噌大さじ1', '醤油小さじ2', '砂糖小さじ1', '鶏ガラスープの素小さじ1/2', '片栗粉小さじ1＋水小さじ2', 'ごま油小さじ1', 'にんにく・生姜チューブ各1cm', '豆板醤小さじ1/4（任意）'],
-          steps: [
-            ['0–5分', '豆腐はキッチンペーパーで水気を押さえて2cm角に切る。長ねぎはみじん切り。冷凍ごはんは耐熱容器に入れてトレーにのせる。'],
-            ['5–9分', 'ごま油で豚ひき肉・にんにく・生姜を炒め、色が変わるまで火を通す。辛くするなら豆板醤もここで加える。'],
-            ['9–13分', '水・味噌・醤油・砂糖・鶏ガラスープの素・豆腐を加えて弱めの中火で煮て、水溶き片栗粉でとろみをつける。IHを切る。'],
-            ['13–19分', '1階へ1往復。持っていくもの：トレー＋冷凍ごはん。レンジ600Wで3分温めて、持って帰るもの：温めたごはんだけ。'],
-            ['19–20分', '麻婆豆腐に長ねぎを散らし、ごはんと一緒に盛る。']
-          ]
-        },
-        {
-          day: '金曜日', title: '具だくさん味噌汁＋納豆ごはん＋蒸し卵', minutes: 19, trip: '1階 1往復',
-          tools: '道具：スチーマー（卵）＋IH小鍋＋レンジ（1階・冷凍ごはん）／レンジは600W目安',
-          ingredients: ['豆腐100g', 'しめじ30g', '冷凍ほうれん草30g', '乾燥わかめ小さじ1', '卵1個', '納豆1パック', '冷凍ごはん150g', '水300ml', '味噌大さじ1', '和風だし小さじ1'],
-          steps: [
-            ['0–4分', '豆腐を切り、材料を用意する。スチーマーのタンクに水を入れ、卵をバスケットに入れてタイマー10分で開始する（タイマーが止まるので、下りている間も大丈夫）。冷凍ごはんはトレーにのせておく。'],
-            ['4–11分', '小鍋に水・だし・しめじを入れて煮て、豆腐・わかめ・冷凍ほうれん草を加えて温め、火を止めて味噌を溶き入れる。IHを切る。'],
-            ['11–17分', '1階へ1往復。持っていくもの：トレー＋冷凍ごはん。レンジ600Wで3分温めて、持って帰るもの：温めたごはんだけ。この間に卵の蒸し上がりも終わる。'],
-            ['17–19分', '納豆を混ぜてごはんにのせ、味噌汁を盛り、蒸し卵の殻をむいて添える。']
-          ]
-        },
-        {
-          day: '土曜日', title: 'ワンパンナポリタン', minutes: 20, trip: '1階に行かない',
-          tools: '道具：IHフライパン1つ',
-          ingredients: ['スパゲッティ80g（1.6mm）', 'ウインナー2本', '玉ねぎ1/4個', 'ピーマン1個', '水320ml', 'ケチャップ大さじ3', 'コンソメ小さじ1/2', 'バター5g', 'サラダ油小さじ1', '塩こしょう少々', '粉チーズ（任意）'],
-          steps: [
-            ['0–5分', '玉ねぎとピーマンは薄切り、ウインナーは斜め切り。パスタは半分に折る。'],
-            ['5–7分', 'フライパンに油を熱し、ウインナー・玉ねぎ・ピーマンを炒める。'],
-            ['7–16分', '水・コンソメ・パスタを加え、時々混ぜながら水分が少なくなるまで煮る。'],
-            ['16–19分', 'ケチャップとバターを絡め、塩こしょうで味を調える。'],
-            ['19–20分', '皿に盛り、好みで粉チーズをかける。']
-          ]
-        },
-        {
-          day: '日曜日', title: '鶏と白菜の蒸し煮', minutes: 21, trip: '1階 1往復',
-          tools: '道具：スチーマー2段（白菜＋鶏肉）＋レンジ（1階・冷凍ごはん）／レンジは600W目安',
-          ingredients: ['鶏もも肉110g', '白菜100g', '長ねぎ1/3本', '冷凍ごはん150g', '醤油大さじ1', 'みりん大さじ1', '砂糖小さじ1', '鶏ガラスープの素小さじ1/2', '生姜チューブ1cm', 'ごま油小さじ1'],
-          steps: [
-            ['0–5分', '白菜はざく切り、鶏肉は厚さ1cm以下に小さく切る、長ねぎは斜め切り。下段に白菜、上段に鶏肉と長ねぎを重ならないように並べ、醤油・みりん・砂糖・鶏ガラスープの素・生姜をかける。冷凍ごはんはトレーにのせる。'],
-            ['5–6分', 'スチーマーのタンクに水を入れてタイマー15分で開始する（タイマーが止まるので、下りている間も大丈夫）。'],
-            ['6–12分', '蒸している間に1階へ1往復。持っていくもの：トレー＋冷凍ごはん。レンジ600Wで3分温めて、持って帰るもの：温めたごはん（蓋をして保温）。'],
-            ['12–20分', '戻って蒸し上がりを待つ。食卓を用意しておく。'],
-            ['20–21分', '一番大きい鶏肉の中心に赤みがないか確認する（残っていればタイマー2分追加、それでも25分以内）。皿に盛って蒸し汁にごま油を混ぜてかけ、ごはんを添える。']
-          ]
-        }
+              {
+                      "day": "金曜日（12/18）",
+                      "title": "レンジ麻婆豆腐",
+                      "minutes": 18,
+                      "trip": "1階 2往復（待ちは部屋）",
+                      "tools": "道具：レンジ調理器（または耐熱ボウル）＋レンジ（1階・600W目安）。部屋で仕込んで下り、待ちは部屋",
+                      "ingredients": [
+                              "豆腐150g（1丁の半分）",
+                              "豚ひき肉80g",
+                              "長ねぎ1/4本",
+                              "麻婆豆腐醬1食分（袋の表示どおり）",
+                              "水50ml",
+                              "にんにく少々",
+                              "花椒粉少々"
+                      ],
+                      "steps": [
+                              [
+                                      "0–4分",
+                                      "部屋で準備する。豆腐は水気を押さえて2cm角に切る。レンジ調理器（または耐熱ボウル）に豚ひき肉・麻婆豆腐醬・水・にんにくを入れ、ほぐしてから豆腐をのせる。長ねぎは小口切りにして小さい容器に入れる。"
+                              ],
+                              [
+                                      "4–6分",
+                                      "1階へ下りて、蓋（またはラップ）をしてレンジ600Wで6分加熱を開始する（2食分の目安）。そのまま部屋に戻って待つ。"
+                              ],
+                              [
+                                      "6–12分",
+                                      "部屋で待つ。"
+                              ],
+                              [
+                                      "12–16分",
+                                      "もう一度下りて、全体を混ぜて豚ひき肉をほぐし、レンジ600Wでさらに3分加熱する。豚ひき肉の赤みが完全になくなっているか確認する（残っていれば1分追加）。"
+                              ],
+                              [
+                                      "16–18分",
+                                      "長ねぎと花椒粉を散らして部屋へ持ち帰る。ごはんなしでそのまま。昼分は容器に分けてすぐ冷蔵する。"
+                              ]
+                      ]
+              },
+              {
+                      "day": "土曜日（12/19）",
+                      "title": "さばの大根おろしポン酢＋小松菜塩昆布＋さつまいも蒸し",
+                      "minutes": 24,
+                      "trip": "1階 1往復",
+                      "tools": "道具：レンジ調理器＋レンジ（1階・600W目安）＋スチーマー（さつまいも）＋トレー",
+                      "ingredients": [
+                              "さば1切れ（80–100g）",
+                              "小松菜1/2束",
+                              "さつまいも小1/2本（約80g）",
+                              "大根おろし大さじ2",
+                              "ポン酢大さじ1",
+                              "塩昆布ひとつまみ",
+                              "塩少々"
+                      ],
+                      "steps": [
+                              [
+                                      "0–6分",
+                                      "部屋で準備する。さばに塩をふってレンジ調理器に入れる（2切れ並べる）。小松菜はざく切りにして耐熱容器へ。さつまいもは皮ごと1cm厚さの輪切りにしてスチーマー2段に分け、タイマー15分で開始する（タイマーが止まるので、そのまま下りてよい）。"
+                              ],
+                              [
+                                      "6–9分",
+                                      "トレーごと1階へ1往復。持っていくもの：レンジ調理器（さば2切れ）＋小松菜。まず小松菜をレンジ600Wで3分加熱し、塩昆布であえる。"
+                              ],
+                              [
+                                      "9–16分",
+                                      "さばをレンジ600Wで7分加熱する（2切れ並べた目安）。終わったら蓋をしたまま2分蒸らす。"
+                              ],
+                              [
+                                      "16–24分",
+                                      "さばの一番厚い部分が不透明になってほぐれ、中心まで熱ければ完成（足りなければ1分追加）。全部トレーにのせて部屋へ持ち帰り、大根おろしとポン酢をかける。さつまいもに竹串が通れば添える。昼分はすぐ冷蔵し、魚なので翌日先に食べる。"
+                              ]
+                      ]
+              },
+              {
+                      "day": "月曜日（12/21）",
+                      "title": "豚バラと白菜の韓国大醬煮込み",
+                      "minutes": 24,
+                      "trip": "1階に行かない",
+                      "tools": "道具：IH小鍋1つ（蓋つき）",
+                      "ingredients": [
+                              "豚バラ薄切り120g",
+                              "白菜120g",
+                              "えのき1/2袋",
+                              "長ねぎ1/4本",
+                              "水150ml",
+                              "韓国大醬大さじ1",
+                              "dashi醬汁大さじ1",
+                              "にんにく少々",
+                              "花椒粉少々（好みで）"
+                      ],
+                      "steps": [
+                              [
+                                      "0–6分",
+                                      "白菜はざく切り、えのきは半分に切り、長ねぎは斜め切り。豚バラは食べやすい長さに切る。大醬・dashi醬汁・にんにくを水で溶いておく。"
+                              ],
+                              [
+                                      "6–10分",
+                                      "小鍋を中火で熱し、豚バラを広げて炒める。脂が出て赤い部分がなくなるまで火を通す。"
+                              ],
+                              [
+                                      "10–20分",
+                                      "白菜の芯・えのき・溶いた調味料を加え、蓋をして弱めの中火で煮る。途中で白菜の葉を加えて混ぜる（2食分なので白菜がしんなりするまで約10分）。"
+                              ],
+                              [
+                                      "20–24分",
+                                      "長ねぎを加えて1分煮る。豚肉の中心に赤みが残っていないか確認し、好みで花椒粉をふる。昼分は容器に分けてすぐ冷蔵する。"
+                              ]
+                      ]
+              },
+              {
+                      "day": "火曜日（12/22）",
+                      "title": "鮭の蜂蜜芥末籽焼き＋冷凍ごはん＋ブロッコリー塩昆布",
+                      "minutes": 25,
+                      "trip": "1階 1往復",
+                      "tools": "道具：レンジ調理器＋レンジ（1階・600W目安）＋トレー。1階で全部温めてから1回で持ち帰る",
+                      "ingredients": [
+                              "生鮭1切れ（80–100g）",
+                              "冷凍ごはん150g",
+                              "ブロッコリー80g",
+                              "蜂蜜芥末籽大さじ1",
+                              "醤油小さじ1",
+                              "塩昆布ひとつまみ",
+                              "塩少々"
+                      ],
+                      "steps": [
+                              [
+                                      "0–5分",
+                                      "部屋で準備する。鮭に塩をふり、蜂蜜芥末籽と醤油を混ぜたたれを塗ってレンジ調理器に入れる（2切れ並べて入れる）。ブロッコリーは小房に分けて耐熱容器へ、冷凍ごはんも耐熱容器へ入れ、全部トレーにのせる。"
+                              ],
+                              [
+                                      "5–8分",
+                                      "トレーごと1階へ1往復。持っていくもの：レンジ調理器（鮭2切れ）＋冷凍ごはん2食分＋ブロッコリー。まずブロッコリーをレンジ600Wで3分加熱し、塩昆布であえる。"
+                              ],
+                              [
+                                      "8–14分",
+                                      "鮭をレンジ600Wで6分加熱する（2切れ並べた目安）。終わったら蓋をしたまま置いて蒸らす。"
+                              ],
+                              [
+                                      "14–19分",
+                                      "その間に冷凍ごはん2食分をレンジ600Wで5分温める。"
+                              ],
+                              [
+                                      "19–25分",
+                                      "鮭の一番厚い部分が不透明になってほぐれ、中心まで熱ければ完成（足りなければ1分追加）。全部トレーにのせて部屋へ持ち帰る。昼分は容器に分けてすぐ冷蔵し、魚なので翌日先に食べる。"
+                              ]
+                      ]
+              },
+              {
+                      "day": "水曜日（12/23）",
+                      "title": "鶏ももとれんこんの塩麴蒸し焼き＋さつまいも蒸し",
+                      "minutes": 25,
+                      "trip": "1階に行かない",
+                      "tools": "道具：IHフライパン（蓋つき）＋スチーマー（さつまいもだけ。2食分の鶏はバスケットに入らない）",
+                      "ingredients": [
+                              "鶏もも肉150g",
+                              "れんこん80g",
+                              "さつまいも小1/2本（約80g）",
+                              "塩麴大さじ1",
+                              "にんにく少々",
+                              "白胡椒少々"
+                      ],
+                      "steps": [
+                              [
+                                      "0–7分",
+                                      "鶏肉は厚さ1cm以下に小さく切り、塩麴とにんにくでもむ。れんこんは5mm厚さの半月切り、さつまいもは皮ごと1cm厚さの輪切りにする。"
+                              ],
+                              [
+                                      "7–9分",
+                                      "さつまいもをスチーマー2段に分けて入れ、タンクに水を入れてタイマー15分で開始する（タイマーが止まるので放っておいてよい）。"
+                              ],
+                              [
+                                      "9–15分",
+                                      "フライパンに鶏肉を重ならないように広げ、蓋をして弱めの中火で蒸し焼きにする。"
+                              ],
+                              [
+                                      "15–22分",
+                                      "れんこんを加えて全体を混ぜ、蓋をしてさらに蒸し焼きにする。水が足りなければ水大さじ2を加える。"
+                              ],
+                              [
+                                      "22–25分",
+                                      "一番大きい鶏肉の中心に赤みがないか確認する（残っていれば蓋をして2分追加）。さつまいもに竹串がすっと通れば完成。白胡椒をふって盛り、昼分はすぐ冷蔵する。"
+                              ]
+                      ]
+              },
+              {
+                      "day": "木曜日（12/24）",
+                      "title": "鶏手羽元のポン酢煮＋じゃがいも蒸し＋ブロッコリー",
+                      "minutes": 28,
+                      "trip": "1階に行かない",
+                      "tools": "道具：IH小鍋（蓋つき）＋スチーマー（じゃがいもだけ）",
+                      "ingredients": [
+                              "鶏手羽元3本（約150g）",
+                              "じゃがいも1個（約100g）",
+                              "ブロッコリー60g",
+                              "ポン酢大さじ2",
+                              "水100ml",
+                              "にんにく少々",
+                              "生姜チューブ1cm"
+                      ],
+                      "steps": [
+                              [
+                                      "0–6分",
+                                      "じゃがいもは皮をむいて2cm角に切り、ブロッコリーは小房に分ける。手羽元は水気を拭く。"
+                              ],
+                              [
+                                      "6–8分",
+                                      "じゃがいもをスチーマー2段に分けて入れ、タンクに水を入れてタイマー15分で開始する。"
+                              ],
+                              [
+                                      "8–13分",
+                                      "小鍋を中火で熱し、手羽元を転がしながら焼き色をつける（2食分6本は重ならないように並べる）。"
+                              ],
+                              [
+                                      "13–25分",
+                                      "ポン酢・水・にんにく・生姜を加え、蓋をして弱火で煮る。途中で手羽元を裏返す。"
+                              ],
+                              [
+                                      "25–28分",
+                                      "ブロッコリーを加えて蓋をし、3分煮る。一番大きい手羽元の骨の際まで火が通り、赤い汁が出なければ完成（不安なら2分追加）。じゃがいもに竹串が通れば添える。昼分はすぐ冷蔵する。"
+                              ]
+                      ]
+              },
+              {
+                      "day": "翌金曜日（12/25）",
+                      "title": "豆腐と白菜としめじの豆乳スープ 塩麴仕立て",
+                      "minutes": 22,
+                      "trip": "1階に行かない",
+                      "tools": "道具：IH小鍋1つ",
+                      "ingredients": [
+                              "豆腐150g（1丁の半分）",
+                              "白菜100g",
+                              "しめじ1/2袋",
+                              "長ねぎ1/4本",
+                              "豆乳200ml",
+                              "水100ml",
+                              "dashi醬汁大さじ1",
+                              "塩麴大さじ1",
+                              "白胡椒少々"
+                      ],
+                      "steps": [
+                              [
+                                      "0–6分",
+                                      "白菜はざく切り、しめじはほぐし、長ねぎは斜め切り。豆腐は大きめの一口大に切る。"
+                              ],
+                              [
+                                      "6–14分",
+                                      "小鍋に水・dashi醬汁・白菜の芯・しめじを入れて中火で煮る（2食分なので白菜がしんなりするまで約8分）。"
+                              ],
+                              [
+                                      "14–19分",
+                                      "白菜の葉・豆腐・長ねぎを加えて弱火で煮る。豆腐の中心まで熱くする。"
+                              ],
+                              [
+                                      "19–22分",
+                                      "豆乳と塩麴を加え、沸騰させないように弱火で温める。白胡椒をふって完成。昼分は容器に分けてすぐ冷蔵し、翌日は沸騰させずに温め直す。"
+                              ]
+                      ]
+              }
       ];
       const EV_RECIPE_TIRED_EMBEDDED = {
-        day: '疲れた日', title: '卵とじうどん（レンジ）', minutes: 13, trip: '1階 1往復',
-        tools: '道具：レンジ（1階）＋耐熱ボウル／レンジは600W目安',
-        ingredients: ['冷凍うどん1玉', '卵1個', '冷凍ほうれん草30g', '水300ml', 'めんつゆ大さじ2（3倍濃縮）'],
-        steps: [
-          ['0–2分', '耐熱ボウルに水・めんつゆ・冷凍うどん・冷凍ほうれん草を入れ、卵は小さい容器に溶いて、全部トレーにのせる。'],
-          ['2–4分', '1階へ下りる。持っていくもの：トレー＋うどんのボウル＋溶き卵。'],
-          ['4–10分', 'レンジ600Wで5分30秒温める。途中で一度うどんをほぐす。'],
-          ['10–11分', '溶き卵を回し入れ、レンジ600Wで1分温める。卵が固まりきらなければ30秒追加する。'],
-          ['11–13分', '持って帰るもの：うどんのボウル（トレーごと）。そのまま食べられる。']
-        ]
+              "day": "疲れた日",
+              "title": "豆腐と卵のdashiレンジ蒸し",
+              "minutes": 13,
+              "trip": "1階 1往復",
+              "tools": "道具：レンジ（1階・600W目安）＋耐熱ボウル＋トレー。1階で加熱してから1回で持ち帰る",
+              "ingredients": [
+                      "豆腐150g（1丁の半分）",
+                      "卵1個",
+                      "長ねぎ少々",
+                      "水100ml",
+                      "dashi醬汁大さじ1",
+                      "醤油小さじ1"
+              ],
+              "steps": [
+                      [
+                              "0–3分",
+                              "部屋で耐熱ボウルに豆腐を崩し入れ、溶き卵・水・dashi醬汁・醤油を混ぜて注ぐ。長ねぎは小口切りにして小さい容器に入れ、トレーにのせる。"
+                      ],
+                      [
+                              "3–10分",
+                              "トレーごと1階へ1往復。持っていくもの：耐熱ボウル＋長ねぎ。ラップをしてレンジ600Wで6分加熱する（2食分の目安）。卵が固まりきらなければ1分追加する。"
+                      ],
+                      [
+                              "10–13分",
+                              "1分置いて余熱を通し、長ねぎを散らしてトレーで部屋へ持ち帰る。昼分は容器に分けてすぐ冷蔵する。"
+                      ]
+              ]
       };
       const EV_SHOPPING_EMBEDDED = [
-        { group: '肉・魚', items: ['豚こま120g', '豚ひき肉60g', '鶏もも肉250g', '生鮭1切れ', 'ウインナー2本'] },
-        { group: '野菜', items: ['キャベツ100g', '玉ねぎ1個', '白菜100g', 'ピーマン1個', '長ねぎ1本', 'しめじ1パック'] },
-        { group: '冷蔵・冷凍', items: ['豆腐1丁（300g）', '卵1パック', '納豆1パック', '冷凍ほうれん草1袋', '冷凍ごはん6食分（150g×6）', '冷凍うどん1玉', 'バター'] },
-        { group: '乾物・調味料（家にないものだけ）', items: ['スパゲッティ80g', '乾燥わかめ', '片栗粉', 'ケチャップ', 'めんつゆ', '味噌', '醤油', 'みりん', '砂糖', '和風だし', '鶏ガラスープの素', 'コンソメ', 'ごま油', 'サラダ油', '生姜チューブ', 'にんにくチューブ', 'アルミホイル', '豆板醤（任意）', '粉チーズ（任意）'] }
+              {
+                      "group": "マルマンストア日暮里店",
+                      "items": [
+                              "豚ひき肉約160g（金12/18・麻婆豆腐2食分）",
+                              "さば2切れ（土、昼分は冷蔵して先に食べる）",
+                              "豚バラ薄切り約240g（月2食分）",
+                              "生鮭2切れ（火、昼分は冷蔵して先に食べる）",
+                              "鶏もも肉約300g（水2食分）",
+                              "鶏手羽元6本・約300g（木2食分）",
+                              "白菜1/4玉・約450g（月・翌金）",
+                              "ブロッコリー1株・約280g（火・木）",
+                              "れんこん約160g（水）",
+                              "さつまいも小2本（土・水）",
+                              "じゃがいも2個（木）",
+                              "小松菜1束（土）",
+                              "えのき1袋（月）",
+                              "しめじ1袋（翌金）",
+                              "長ねぎ2本（金・月・翌金＋疲れた日用）"
+                      ]
+              },
+              {
+                      "group": "まいばすけっと西日暮里2丁目店",
+                      "items": [
+                              "冷凍ごはん2食分（火曜の鮭、夕食＋翌日昼）",
+                              "豆腐2丁（金・翌金、各2食分。12/25休むなら1丁でOK、疲れた日に使うならもう1丁）",
+                              "豆乳約400ml（翌金12/25・2食分。休むなら買わない）",
+                              "卵1パック（家になければ。疲れた日用）"
+                      ]
+              }
       ];
 
       // --- Recipes auto-update -------------------------------------------------
@@ -993,7 +1100,7 @@
       // that file updated, never a re-upload of this app.
       const EV_RECIPES_URL = 'https://surelybutslowly12-oss.github.io/a-note/recipes.json';
       const EV_RECIPES_CACHE_KEY = 'yoru-no-shukan-recipes-v1';
-      const EV_EMBEDDED_WEEK_OF = '2026-12-14';
+      const EV_EMBEDDED_WEEK_OF = '2026-12-18';
       let EV_RECIPES = EV_RECIPES_EMBEDDED;
       let EV_RECIPE_TIRED = EV_RECIPE_TIRED_EMBEDDED;
       let EV_SHOPPING_GROUPS = EV_SHOPPING_EMBEDDED;
@@ -1074,7 +1181,10 @@
           if (!raw) return;
           const cached = JSON.parse(raw);
           const data = evSanitizeRecipeData(cached && cached.data);
-          if (data) evApplyRecipeData(data, cached.fetchedAt || null);
+          // A cache from before the embedded cycle would hide today's recipe.
+          if (data && !(data.weekOf && data.weekOf < EV_EMBEDDED_WEEK_OF)) {
+            evApplyRecipeData(data, cached.fetchedAt || null);
+          }
         } catch (e) {}
       }
       async function evFetchRecipes(manual) {
@@ -1318,11 +1428,31 @@
       let evRecipePreviewDay = null; // null = today
       let evRecipeTired = false;
 
-      // Before 04:00 still counts as the previous evening. Returns 0=月 … 6=日.
-      function evRecipeTodayIndex(now) {
+      // Recipe cycle runs Fri, Sat, Mon, Tue, Wed, Thu, next Fri (no Sunday).
+      // weekOf is the cycle's starting Friday; slots are day offsets
+      // 0,1,3,4,5,6,7 from it. Sunday previews Monday's slot.
+      // Before 04:00 still counts as the previous evening.
+      function evRecipeEveningDate(now) {
         const d = now ? new Date(now) : new Date();
         if (d.getHours() < 4) d.setDate(d.getDate() - 1);
-        return (d.getDay() + 6) % 7;
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+      function evRecipeIsSunday(now) {
+        return evRecipeEveningDate(now).getDay() === 0;
+      }
+      function evRecipeTodayIndex(now) {
+        const d = evRecipeEveningDate(now);
+        const parts = String(evRecipeWeekOf || '').split('-').map(Number);
+        if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+          const start = new Date(parts[0], parts[1] - 1, parts[2]);
+          const diff = Math.round((d - start) / 86400000);
+          const byOffset = { 0: 0, 1: 1, 2: 2, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 };
+          if (Object.prototype.hasOwnProperty.call(byOffset, diff)) return byOffset[diff];
+        }
+        // Outside the cycle range (stale data): fall back to weekday.
+        const byWeekday = { 5: 0, 6: 1, 0: 2, 1: 2, 2: 3, 3: 4, 4: 5 };
+        return byWeekday[d.getDay()];
       }
 
       // Scale an ingredient string x2/x3 (2食分=夕食＋翌日昼 is the default).
@@ -1366,6 +1496,7 @@
         const card = document.getElementById('evRecipeCard');
         if (!card) return;
         const todayIdx = evRecipeTodayIndex();
+        const sundayPreview = evRecipeIsSunday() && evRecipePreviewDay === null && !evRecipeTired;
         const idx = Math.min(evRecipePreviewDay === null ? todayIdx : evRecipePreviewDay, EV_RECIPES.length - 1);
         const recipe = evRecipeTired ? EV_RECIPE_TIRED : EV_RECIPES[idx];
         const isPreview = !evRecipeTired && idx !== todayIdx;
@@ -1375,12 +1506,13 @@
 
         document.getElementById('evRecipeHeading').textContent = evRecipeTired
           ? '疲れた日の約13分レシピ'
-          : (isPreview ? EV_RECIPES[idx].day + 'の25分レシピ' : '今日の25分レシピ');
+          : (sundayPreview ? '月曜のレシピ（日曜プレビュー）'
+            : (isPreview ? EV_RECIPES[idx].day + 'の25分レシピ' : '今日の25分レシピ'));
         document.getElementById('evRecipeTitle').textContent = recipe.title;
         document.getElementById('evRecipeTime').textContent = batch ? '約' + evPortionMinutes() + '分・' + portion + '食分' : '約' + recipe.minutes + '分';
         const tripEl = document.getElementById('evRecipeTrip');
         tripEl.textContent = recipe.trip;
-        tripEl.classList.toggle('is-trip', recipe.trip.indexOf('1往復') !== -1);
+        tripEl.classList.toggle('is-trip', recipe.trip.indexOf('往復') !== -1);
         document.getElementById('evRecipeTools').textContent = recipe.tools
           + (batch ? '／' + portion + '食分' + (portion === 2 ? '（夕食＋翌日昼）' : '') : '／1人分、準備から盛り付けまで');
         document.getElementById('evIngredientsLabel').textContent =
@@ -1395,9 +1527,11 @@
 
         const noteEl = document.getElementById('evRecipeNote');
         noteEl.innerHTML = '';
-        noteEl.classList.toggle('show', batch || evRecipeTired || isPreview);
+        noteEl.classList.toggle('show', batch || evRecipeTired || isPreview || sundayPreview);
         noteEl.classList.toggle('is-batch', batch);
-        if (batch) {
+        if (sundayPreview) {
+          noteEl.textContent = '日曜日は休み。月曜のレシピを先に見ている。' + (batch ? '昼分はすぐ冷蔵し温め直す。' : '');
+        } else if (batch) {
           noteEl.textContent = portion === 2 ? '夕食＋翌日昼。昼分はすぐ冷蔵し温め直す。魚は先に食べる。調味料はまず1.5倍。' : '調味料はまず2.5倍、味を見て足す。残りは冷蔵2日まで、3食目は冷凍。小さい鍋・スチーマーは3食分入らない物もあるので、入らなければ2回に分ける。';
         } else if (evRecipeTired) {
           noteEl.textContent = '今日のレシピの代わり。「疲れた日」をもう一度押すと戻る。';
@@ -1416,9 +1550,10 @@
         document.querySelectorAll('#evRecipeDays .ev-recipe-day').forEach((btn) => {
           const d = Number(btn.getAttribute('data-recipe-day'));
           btn.classList.toggle('selected', d === idx && !evRecipeTired);
-          btn.classList.toggle('is-today', d === todayIdx);
+          const isTodayBtn = d === todayIdx && !evRecipeIsSunday();
+          btn.classList.toggle('is-today', isTodayBtn);
           btn.setAttribute('aria-pressed', String(d === idx && !evRecipeTired));
-          btn.setAttribute('aria-label', (EV_RECIPES[d] ? EV_RECIPES[d].day : '') + (d === todayIdx ? '（今日）' : '') + 'のレシピ');
+          btn.setAttribute('aria-label', (EV_RECIPES[d] ? EV_RECIPES[d].day : '') + (isTodayBtn ? '（今日）' : '') + 'のレシピ');
         });
         const tiredBtn = document.getElementById('evRecipeTiredBtn');
         tiredBtn.classList.toggle('on', evRecipeTired);
@@ -1534,10 +1669,6 @@
 
       function renderEvening() {
         ensureEveningCheckins();
-        const warn = evWarningText();
-        const warnEl = document.getElementById('evWarning');
-        warnEl.textContent = warn;
-        warnEl.classList.toggle('show', !!warn);
 
         const tonight = evTonightKey();
         const editKey = evEditingDate || tonight;
@@ -1637,7 +1768,6 @@
           btn.appendChild(left);
           btn.appendChild(marks);
           btn.addEventListener('click', () => {
-            closeSheets();
             evEditingDate = k === evTonightKey() ? null : k;
             evNoteLoadedFor = null;
             render();
@@ -1748,7 +1878,6 @@
       });
       evTimerDraw();
       evHeroDraw();
-      setInterval(evHeroDraw, 30000);
 
       function getEveningWidgetData() {
         const all = ensureEveningCheckins();
