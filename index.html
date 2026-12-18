@@ -213,6 +213,14 @@
 
     /* Shopping tab */
     .ev-shopping-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .ev-shopping-days { flex: none; display: flex; gap: 4px; margin-bottom: 4px; }
+    .ev-shopping-day {
+      flex: 1; padding: 5px 0; border-radius: 999px; background: var(--pill-light);
+      color: var(--mid); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .ev-shopping-day[data-shopping-day="all"], .ev-shopping-day[data-shopping-day="6"] { flex: 1.25; }
+    .ev-shopping-day[data-shopping-day="tired"] { flex: 1.7; font-size: 11px; }
+    .ev-shopping-day.selected { background: var(--pill-dark); color: #fff; }
     #evShoppingList {
       flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
@@ -441,6 +449,17 @@
       <div class="tab-panel" id="tabPanelShopping" data-tab-panel="shopping" role="tabpanel">
         <div class="ev-shopping-card" id="evRecipeShopping">
           <h3 class="sr-only">週間買い物リスト</h3>
+          <div class="ev-shopping-days" id="evShoppingDays" role="group" aria-label="買い物の日を選ぶ（複数可）">
+            <button type="button" class="ev-shopping-day selected" data-shopping-day="all" aria-pressed="true">全部</button>
+            <button type="button" class="ev-shopping-day" data-shopping-day="0" aria-pressed="false">金</button>
+            <button type="button" class="ev-shopping-day" data-shopping-day="1" aria-pressed="false">土</button>
+            <button type="button" class="ev-shopping-day" data-shopping-day="2" aria-pressed="false">月</button>
+            <button type="button" class="ev-shopping-day" data-shopping-day="3" aria-pressed="false">火</button>
+            <button type="button" class="ev-shopping-day" data-shopping-day="4" aria-pressed="false">水</button>
+            <button type="button" class="ev-shopping-day" data-shopping-day="5" aria-pressed="false">木</button>
+            <button type="button" class="ev-shopping-day" data-shopping-day="6" aria-pressed="false">翌金</button>
+            <button type="button" class="ev-shopping-day" data-shopping-day="tired" aria-pressed="false">疲れた日</button>
+          </div>
           <div id="evShoppingList"></div>
           <div class="ev-shopping-add">
             <input type="text" id="evShoppingAddInput" placeholder="自分で追加（例：卵）" maxlength="60" />
@@ -451,7 +470,7 @@
             <button type="button" class="btn-outline" id="evShoppingReportBtn">報告をコピー</button>
             <button type="button" class="btn-outline" id="evShoppingResetBtn">チェックをリセット</button>
           </div>
-          <p class="ev-shopping-note">買えたらチェック、家にあるものは×で消せる。「報告をコピー」してClaudeに貼ると、来週のレシピに反映される。</p>
+          <p class="ev-shopping-note">日を選んで「同期する（3つ全部）」を押すと、ウィジェットもその日分だけになる。買えたらチェック、家にあるものは×で消せる。</p>
         </div>
       </div>
     </section>
@@ -539,6 +558,27 @@
       function isPlainObject(v) {
         return !!v && typeof v === 'object' && !Array.isArray(v);
       }
+      // Shopping day keys: 0=金 1=土 2=月 3=火 4=水 5=木 6=翌金, 'tired'=疲れた日.
+      // A selection of null means all days. Item days null/absent = all days.
+      const EV_SHOPPING_DAY_KEYS = [0, 1, 2, 3, 4, 5, 6, 'tired'];
+      const EV_SHOPPING_DAY_LABELS = { 0: '金', 1: '土', 2: '月', 3: '火', 4: '水', 5: '木', 6: '翌金', tired: '疲れた日' };
+      function evSanitizeShoppingDays(v) {
+        if (!Array.isArray(v)) return null;
+        const out = EV_SHOPPING_DAY_KEYS.filter((k) => v.indexOf(k) !== -1);
+        return out.length && out.length < EV_SHOPPING_DAY_KEYS.length ? out : null;
+      }
+      function evShoppingSelectedDays() { return evSanitizeShoppingDays(state.shoppingDays); }
+      function evShoppingItemVisible(item) {
+        const sel = evShoppingSelectedDays();
+        if (!sel) return true;
+        const days = item && Array.isArray(item.days) ? item.days : null;
+        if (!days || !days.length) return true;
+        return days.some((d) => sel.indexOf(d) !== -1);
+      }
+      function evShoppingDaysLabel() {
+        const sel = evShoppingSelectedDays();
+        return sel ? sel.map((k) => EV_SHOPPING_DAY_LABELS[k]).join('・') : '全部';
+      }
       function sanitizeCheckins(obj) {
         if (!isPlainObject(obj)) return null;
         const out = {};
@@ -586,6 +626,9 @@
           if (typeof cand.shoppingWeekOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cand.shoppingWeekOf)) result.shoppingWeekOf = cand.shoppingWeekOf;
           if (cand.timerMinutes === 25 || cand.timerMinutes === 30 || cand.timerMinutes === 40) result.timerMinutes = cand.timerMinutes;
           if (typeof cand.widgetScriptName === 'string' && cand.widgetScriptName.trim()) result.widgetScriptName = cand.widgetScriptName.trim().slice(0, 64);
+          if (Object.prototype.hasOwnProperty.call(cand, 'shoppingDays')) {
+            result.shoppingDays = evSanitizeShoppingDays(cand.shoppingDays);
+          }
           if (Object.prototype.hasOwnProperty.call(cand, 'tiredRecipeDate')) {
             result.tiredRecipeDate = (typeof cand.tiredRecipeDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cand.tiredRecipeDate))
               ? cand.tiredRecipeDate : null;
@@ -605,7 +648,7 @@
 
       let migratedFromSchedule = false;
       function defaultState() {
-        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-18', activeTab: 'timer', portion: 2, timerMinutes: 30, widgetScriptName: 'NightWidget', tiredRecipeDate: null };
+        return { eveningCheckins: {}, shoppingList: { checked: {}, hidden: {}, custom: [] }, shoppingWeekOf: '2026-12-18', activeTab: 'timer', portion: 2, timerMinutes: 30, widgetScriptName: 'NightWidget', tiredRecipeDate: null, shoppingDays: null };
       }
       function loadState() {
         try {
@@ -622,6 +665,7 @@
               if (data.timerMinutes) s.timerMinutes = data.timerMinutes;
               if (data.widgetScriptName) s.widgetScriptName = data.widgetScriptName;
               if (Object.prototype.hasOwnProperty.call(data, 'tiredRecipeDate')) s.tiredRecipeDate = data.tiredRecipeDate;
+              if (Object.prototype.hasOwnProperty.call(data, 'shoppingDays')) s.shoppingDays = data.shoppingDays;
               return s;
             }
           }
@@ -643,6 +687,7 @@
               if (data.timerMinutes) s.timerMinutes = data.timerMinutes;
               if (data.widgetScriptName) s.widgetScriptName = data.widgetScriptName;
               if (Object.prototype.hasOwnProperty.call(data, 'tiredRecipeDate')) s.tiredRecipeDate = data.tiredRecipeDate;
+              if (Object.prototype.hasOwnProperty.call(data, 'shoppingDays')) s.shoppingDays = data.shoppingDays;
                 migratedFromSchedule = true;
                 return s;
               }
@@ -1072,30 +1117,30 @@
               {
                       "group": "マルマンストア日暮里店",
                       "items": [
-                              "豚ひき肉約160g（金12/18・麻婆豆腐2食分）",
-                              "さば2切れ（土、昼分は冷蔵して先に食べる）",
-                              "豚バラ薄切り約240g（月2食分）",
-                              "生鮭2切れ（火、昼分は冷蔵して先に食べる）",
-                              "鶏もも肉約300g（水2食分）",
-                              "鶏手羽元6本・約300g（木2食分）",
-                              "白菜1/4玉・約450g（月・翌金）",
-                              "ブロッコリー1株・約280g（火・木）",
-                              "れんこん約160g（水）",
-                              "さつまいも小2本（土・水）",
-                              "じゃがいも2個（木）",
-                              "小松菜1束（土）",
-                              "えのき1袋（月）",
-                              "しめじ1袋（翌金）",
-                              "長ねぎ2本（金・月・翌金＋疲れた日用）"
+                              {"name": "豚ひき肉約160g（金12/18・麻婆豆腐2食分）", "days": [0]},
+                              {"name": "さば2切れ（土、昼分は冷蔵して先に食べる）", "days": [1]},
+                              {"name": "豚バラ薄切り約240g（月2食分）", "days": [2]},
+                              {"name": "生鮭2切れ（火、昼分は冷蔵して先に食べる）", "days": [3]},
+                              {"name": "鶏もも肉約300g（水2食分）", "days": [4]},
+                              {"name": "鶏手羽元6本・約300g（木2食分）", "days": [5]},
+                              {"name": "白菜1/4玉・約450g（月・翌金）", "days": [2, 6]},
+                              {"name": "ブロッコリー1株・約280g（火・木）", "days": [3, 5]},
+                              {"name": "れんこん約160g（水）", "days": [4]},
+                              {"name": "さつまいも小2本（土・水）", "days": [1, 4]},
+                              {"name": "じゃがいも2個（木）", "days": [5]},
+                              {"name": "小松菜1束（土）", "days": [1]},
+                              {"name": "えのき1袋（月）", "days": [2]},
+                              {"name": "しめじ1袋（翌金）", "days": [6]},
+                              {"name": "長ねぎ2本（金・月・翌金＋疲れた日用）", "days": [0, 2, 6, "tired"]}
                       ]
               },
               {
                       "group": "まいばすけっと西日暮里2丁目店",
                       "items": [
-                              "冷凍ごはん2食分（火曜の鮭、夕食＋翌日昼）",
-                              "豆腐2丁（金・翌金、各2食分。12/25休むなら1丁でOK、疲れた日に使うならもう1丁）",
-                              "豆乳約400ml（翌金12/25・2食分。休むなら買わない）",
-                              "卵1パック（家になければ。疲れた日用）"
+                              {"name": "冷凍ごはん2食分（火曜の鮭、夕食＋翌日昼）", "days": [3]},
+                              {"name": "豆腐2丁（金・翌金、各2食分。12/25休むなら1丁でOK、疲れた日に使うならもう1丁）", "days": [0, 6, "tired"]},
+                              {"name": "豆乳約400ml（翌金12/25・2食分。休むなら買わない）", "days": [6]},
+                              {"name": "卵1パック（家になければ。疲れた日用）", "days": ["tired"]}
                       ]
               }
       ];
@@ -1138,7 +1183,13 @@
         if (Array.isArray(data.shopping)) {
           shopping = data.shopping
             .filter((g) => isPlainObject(g) && typeof g.group === 'string' && Array.isArray(g.items))
-            .map((g) => ({ group: g.group, items: g.items.filter((x) => typeof x === 'string' && x) }))
+            .map((g) => ({ group: g.group, items: g.items.map((x) => {
+              if (typeof x === 'string' && x) return { name: x, days: null };
+              if (isPlainObject(x) && typeof x.name === 'string' && x.name) {
+                return { name: x.name, days: evSanitizeShoppingDays(x.days) };
+              }
+              return null;
+            }).filter(Boolean) }))
             .filter((g) => g.items.length);
           if (!shopping.length) shopping = null;
         }
@@ -1176,6 +1227,7 @@
           const sl = ensureShoppingList();
           sl.checked = {};
           sl.hidden = {};
+          state.shoppingDays = null;
           state.shoppingWeekOf = data.weekOf;
           saveState();
         }
@@ -1304,17 +1356,25 @@
         if (!listEl) return;
         if (!force && document.activeElement && listEl.contains(document.activeElement)) return;
         const sl = ensureShoppingList();
+        const selDays = evShoppingSelectedDays();
+        document.querySelectorAll('#evShoppingDays .ev-shopping-day').forEach((btn) => {
+          const raw = btn.getAttribute('data-shopping-day');
+          const key = raw === 'all' || raw === 'tired' ? raw : Number(raw);
+          const on = key === 'all' ? !selDays : (!!selDays && selDays.indexOf(key) !== -1);
+          btn.classList.toggle('selected', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
         listEl.innerHTML = '';
         let visibleCount = 0;
         EV_SHOPPING_GROUPS.forEach(({ group, items }) => {
-          const visible = items.filter((name) => !sl.hidden[name] && !sl.checked[name]);
+          const visible = items.filter((item) => evShoppingItemVisible(item) && !sl.hidden[item.name] && !sl.checked[item.name]);
           if (!visible.length) return;
           visibleCount += visible.length;
           const head = document.createElement('div');
           head.className = 'ev-shopping-group-name';
           head.textContent = group;
           listEl.appendChild(head);
-          visible.forEach((name) => {
+          visible.forEach(({ name }) => {
             listEl.appendChild(evShoppingRow(name, false,
               (checked) => {
                 if (!checked) return;
@@ -1351,8 +1411,9 @@
           });
         }
         const boughtRows = [];
-        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((name) => {
-          if (!sl.hidden[name] && sl.checked[name]) {
+        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((item) => {
+          const name = item.name;
+          if (evShoppingItemVisible(item) && !sl.hidden[name] && sl.checked[name]) {
             boughtRows.push(evShoppingDoneRow(name, () => {
               delete sl.checked[name]; saveState(); renderEvShopping(true);
             }));
@@ -1364,8 +1425,9 @@
           }));
         });
         const hiddenRows = [];
-        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((name) => {
-          if (sl.hidden[name]) {
+        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((item) => {
+          const name = item.name;
+          if (evShoppingItemVisible(item) && sl.hidden[name]) {
             hiddenRows.push(evShoppingDoneRow(name, () => {
               delete sl.hidden[name]; saveState(); renderEvShopping(true);
             }));
@@ -1376,7 +1438,7 @@
           empty.className = 'ev-shopping-empty';
           const title = document.createElement('div');
           title.className = 'ev-shopping-empty-title';
-          title.textContent = '全部買えた';
+          title.textContent = selDays ? '選択した日は完了' : '全部買えた';
           const sub = document.createElement('div');
           sub.className = 'ev-shopping-empty-sub';
           sub.textContent = 'おつかれさま。報告をコピーしてClaudeに貼ってね。';
@@ -1400,9 +1462,10 @@
 
       function evShoppingRemainingText() {
         const sl = ensureShoppingList();
-        const lines = ['週間買い物リスト（残り・1人分）'];
+        const lines = ['週間買い物リスト（残り・' + evShoppingDaysLabel() + '）'];
         EV_SHOPPING_GROUPS.forEach(({ group, items }) => {
-          const rest = items.filter((name) => !sl.hidden[name] && !sl.checked[name]);
+          const rest = items.filter((item) => evShoppingItemVisible(item) && !sl.hidden[item.name] && !sl.checked[item.name])
+            .map((item) => item.name);
           if (rest.length) lines.push(group + '：' + rest.join('、'));
         });
         const customRest = sl.custom.filter((c) => !c.checked).map((c) => c.name);
@@ -1416,7 +1479,9 @@
         const bought = [];
         const notBought = [];
         const removed = [];
-        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((name) => {
+        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((item) => {
+          if (!evShoppingItemVisible(item)) return;
+          const name = item.name;
           if (sl.hidden[name]) removed.push(name);
           else if (sl.checked[name]) bought.push(name);
           else notBought.push(name);
@@ -1424,13 +1489,36 @@
         const custom = sl.custom.map((c) => c.name + (c.checked ? '（買えた）' : '（まだ）'));
         const fmt = (arr) => arr.length ? arr.join('、') : 'なし';
         return [
-          '買い物報告',
+          '買い物報告（対象：' + evShoppingDaysLabel() + '）',
           '買えた：' + fmt(bought),
           '買えなかった：' + fmt(notBought),
           '消したもの：' + fmt(removed),
           '自分で追加：' + fmt(custom)
         ].join('\n');
       }
+      // Day selector: from 全部, first tap picks only that day; then taps
+      // toggle. The last selected day stays (never empty); 全部 resets.
+      function evToggleShoppingDay(key) {
+        if (key === 'all') {
+          state.shoppingDays = null;
+        } else {
+          const sel = evShoppingSelectedDays();
+          if (!sel) state.shoppingDays = [key];
+          else if (sel.indexOf(key) !== -1) {
+            if (sel.length > 1) state.shoppingDays = sel.filter((k) => k !== key);
+          } else {
+            state.shoppingDays = evSanitizeShoppingDays(sel.concat(key));
+          }
+        }
+        saveState();
+        renderEvShopping(true);
+      }
+      document.querySelectorAll('#evShoppingDays .ev-shopping-day').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const raw = btn.getAttribute('data-shopping-day');
+          evToggleShoppingDay(raw === 'all' || raw === 'tired' ? raw : Number(raw));
+        });
+      });
       let evRecipePreviewDay = null; // null = today
       let evRecipeTired = false;
       // Tired-day selection persists for tonight only (auto-expires next day).
@@ -1905,10 +1993,10 @@
         const remaining = [];
         let shopDone = 0;
         let shopTotal = 0;
-        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((name) => {
-          if (sl.hidden[name]) return;
+        EV_SHOPPING_GROUPS.forEach(({ items }) => items.forEach((item) => {
+          if (!evShoppingItemVisible(item) || sl.hidden[item.name]) return;
           shopTotal += 1;
-          if (sl.checked[name]) shopDone += 1; else remaining.push(name);
+          if (sl.checked[item.name]) shopDone += 1; else remaining.push(item.name);
         }));
         sl.custom.forEach((c) => {
           shopTotal += 1;
@@ -2310,7 +2398,7 @@
         const backup = JSON.stringify({
           app: 'yoru-no-shukan', version: 1, exportedAt: new Date().toISOString(),
           eveningCheckins: state.eveningCheckins, shoppingList: state.shoppingList, shoppingWeekOf: state.shoppingWeekOf, activeTab: state.activeTab,
-          portion: evPortion(), timerMinutes: evTimerMinutes(), widgetScriptName: state.widgetScriptName || 'NightWidget', tiredRecipeDate: state.tiredRecipeDate || null
+          portion: evPortion(), timerMinutes: evTimerMinutes(), widgetScriptName: state.widgetScriptName || 'NightWidget', tiredRecipeDate: state.tiredRecipeDate || null, shoppingDays: evShoppingSelectedDays()
         }, null, 2);
         const blob = new Blob([backup], { type: 'application/json' });
         const a = document.createElement('a');
@@ -2340,6 +2428,7 @@
           if (data.portion) state.portion = data.portion;
           if (data.widgetScriptName) { state.widgetScriptName = data.widgetScriptName; syncScriptNameInput(); }
           if (Object.prototype.hasOwnProperty.call(data, 'tiredRecipeDate')) state.tiredRecipeDate = data.tiredRecipeDate;
+          if (Object.prototype.hasOwnProperty.call(data, 'shoppingDays')) state.shoppingDays = data.shoppingDays;
           if (data.timerMinutes) { state.timerMinutes = data.timerMinutes; if (!evTimerInterval && !evTimerPaused) evTimerRemaining = evTimerTotal(); evTimerDraw(); }
           evEditingDate = null;
           evNoteLoadedFor = null;
